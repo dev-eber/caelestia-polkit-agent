@@ -107,7 +107,9 @@ Scope {
         target: agent
 
         function onIsRegisteredChanged() {
-            if (!agent.isRegistered)
+            if (agent.isRegistered)
+                root.warnedUnregistered = false;
+            else
                 root.warnUnregistered();
         }
     }
@@ -142,13 +144,20 @@ Scope {
                 const unlock = Number((/unlock_time\s*=\s*(\d+)/.exec(conf) || [])[1] ?? 600);
                 const lines = (raw.split("---conf---")[0] || "").split("\n").filter(l => /\sV\s*$/.test(l));
 
-                if (lines.length < deny || unlock === 0) {
+                if (lines.length < deny) {
                     root.accountLocked = false;
                     root.lockUntil = "";
                     return;
                 }
-                const stamp = lines[lines.length - 1].slice(0, 19);
-                const t = new Date(stamp.replace(" ", "T")).getTime() + unlock * 1000;
+                // faillock does not print sorted, so take the newest entry explicitly.
+                const last = Math.max(...lines.map(l => new Date(l.slice(0, 19).replace(" ", "T")).getTime()));
+                if (unlock === 0) {
+                    // pam_faillock keeps such an account locked until an admin resets it.
+                    root.accountLocked = true;
+                    root.lockUntil = "";
+                    return;
+                }
+                const t = last + unlock * 1000;
                 root.accountLocked = Date.now() < t;
                 const d = new Date(t);
                 root.lockUntil = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -371,7 +380,7 @@ Scope {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     text: {
-                        if (root.authError)
+                        if (root.authError && !root.accountLocked)
                             return root.t("wrongPassword");
                         if (root.waitingFinger)
                             return root.t("fpPrompt");
@@ -400,7 +409,9 @@ Scope {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     visible: root.accountLocked
-                    text: root.noFingerprintPath ? root.t("lockedNoFingerprint", root.lockUntil) : root.t("locked", root.lockUntil)
+                    text: root.lockUntil.length > 0
+                        ? (root.noFingerprintPath ? root.t("lockedNoFingerprint", root.lockUntil) : root.t("locked", root.lockUntil))
+                        : root.t("lockedPermanent")
                     color: Colours.palette.m3error
                     font: Tokens.font.body.small
                     wrapMode: Text.Wrap
@@ -409,7 +420,9 @@ Scope {
                 Text {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
-                    visible: !!root.flow?.supplementaryMessage && !root.waitingFinger && !/finger|fingerprint|палец/i.test(root.flow?.supplementaryMessage ?? "")
+                    visible: !!root.flow?.supplementaryMessage && !root.waitingFinger
+                        && !/finger|fingerprint|палец/i.test(root.flow?.supplementaryMessage ?? "")
+                        && !/minutes? left to unlock/i.test(root.flow?.supplementaryMessage ?? "")
                     text: root.pamText2(root.flow?.supplementaryMessage)
                     color: root.flow?.supplementaryIsError ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.body.small

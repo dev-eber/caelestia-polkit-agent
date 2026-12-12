@@ -5,6 +5,20 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.3] — 2026-12-12
+
+### Fixed
+
+- The lock notice no longer stacks PAM's own “(N minutes left to unlock)” line underneath ours.
+- `lockedNoFingerprint`, `lockedPermanent`, `agentTitle` and `agentBody` are translated in all 52
+  languages instead of falling back to English.
+- The lock clock uses the newest faillock entry rather than the last printed line, and `unlock_time = 0`
+  (locked until an administrator resets it) is reported as a lock instead of as unlocked.
+- A lockout rejection is titled with the lock notice, not with “Wrong password”.
+- The “agent is not registered” warning can fire again when registration fails later.
+
+[1.0.3]: https://github.com/dev-eber/caelestia-polkit-agent/releases/tag/v1.0.3
+
 ## [1.0.2] — 2026-12-12
 
 ### Fixed
