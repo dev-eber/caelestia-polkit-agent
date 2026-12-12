@@ -41,8 +41,8 @@ Scope {
     readonly property bool pamWantsResponse: root.active && (root.flow?.isResponseRequired ?? false)
     readonly property string pamText: `${root.flow?.supplementaryMessage ?? ""} ${root.flow?.message ?? ""}`
 
-    property bool passwordMode: false
-    property string pendingPassword: ""
+    // The user explicitly asked for the password path.
+    property bool passwordRequested: false
 
     // sensor + enrolled prints; probed while no authentication is running
     property bool authError: false
@@ -51,7 +51,15 @@ Scope {
     property bool fingerprintAvailable: true
     property bool probeKnown: false
 
-    readonly property bool showField: root.passwordMode
+    // pam_faillock's default unlock time.
+    readonly property int faillockTimeoutMs: 600000
+
+    // Probed and unavailable: no sensor, or a sensor without enrolled prints.
+    readonly property bool noFingerprintPath: root.probeKnown && !root.fingerprintAvailable
+
+    // The password field is derived, never stored, so it cannot go stale between dialogs.
+    readonly property bool showField: (root.noFingerprintPath || !root.accountLocked)
+        && (root.passwordRequested || root.pamWantsResponse || root.noFingerprintPath)
     readonly property bool waitingFinger: !root.showField && /finger|fingerprint|палец/i.test(root.pamText)
 
     function refreshLock(): void {
@@ -60,12 +68,11 @@ Scope {
 
     onActiveChanged: {
         if (root.active) {
+            root.authError = false;
             root.refreshLock();
-            // no sensor, or a sensor without enrolled prints -> password straight away
-            root.passwordMode = !root.fingerprintAvailable;
         } else {
-            root.passwordMode = false;
-            root.pendingPassword = "";
+            root.passwordRequested = false;
+            root.authError = false;
             probeTimer.restart();
         }
     }
@@ -94,10 +101,8 @@ Scope {
                     return;
                 }
                 const stamp = lines[lines.length - 1].slice(0, 19);
-                const t = new Date(stamp.replace(" ", "T")).getTime() + 600000;
+                const t = new Date(stamp.replace(" ", "T")).getTime() + root.faillockTimeoutMs;
                 root.accountLocked = Date.now() < t;
-                if (root.accountLocked)
-                    root.passwordMode = false;
                 const d = new Date(t);
                 root.lockUntil = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
             }
@@ -159,21 +164,18 @@ Scope {
             return;
         if (root.pamWantsResponse) {
             root.flow.submit(input.text);
+            input.text = "";
         } else {
-            root.pendingPassword = input.text;
-            root.passwordMode = true;
+            // PAM still waits for the fingerprint: keep the text visible in the field
+            // and let the user submit it once PAM asks, instead of holding a copy.
+            root.passwordRequested = true;
         }
-        input.text = "";
     }
 
     Connections {
         target: root.flow
 
         function onIsResponseRequiredChanged() {
-            if (root.pamWantsResponse && root.pendingPassword.length > 0) {
-                root.flow.submit(root.pendingPassword);
-                root.pendingPassword = "";
-            }
             if (root.pamWantsResponse)
                 input.forceActiveFocus();
         }
@@ -301,7 +303,7 @@ Scope {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     text: {
-                        if (root.passwordMode)
+                        if (root.passwordRequested)
                             return root.pamText2(root.flow?.inputPrompt) || root.t("enterPassword");
                         if (root.pamWantsResponse)
                             return root.t("enterPassword");
@@ -350,7 +352,7 @@ Scope {
                 Rectangle {
                     id: pill
 
-                    visible: !root.accountLocked
+                    visible: root.showField || !root.accountLocked
                     Layout.fillWidth: true
                     implicitHeight: 44
                     radius: root.showField ? Tokens.rounding.medium : Tokens.rounding.large
@@ -428,7 +430,7 @@ Scope {
                     TapHandler {
                         enabled: !root.showField
                         onTapped: {
-                            root.passwordMode = true;
+                            root.passwordRequested = true;
                             input.forceActiveFocus();
                         }
                     }
@@ -458,10 +460,9 @@ Scope {
             }
         }
 
-        Item {
-            anchors.fill: parent
-            Keys.onEscapePressed: root.flow?.cancelAuthenticationRequest()
-            Keys.onReturnPressed: if (root.showField) root.submitPassword()
+        Shortcut {
+            sequence: "Escape"
+            onActivated: root.flow?.cancelAuthenticationRequest()
         }
     }
 }

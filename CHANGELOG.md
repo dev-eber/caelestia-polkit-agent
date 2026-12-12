@@ -5,6 +5,21 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — 2026-12-12
+
+### Fixed
+
+- The password field is derived from the flow instead of a stored flag, so a dialog opened before
+  the fingerprint probe finishes can no longer show a prompt that cannot succeed.
+- The password field stays available when there is no fingerprint path, even while the account is
+  locked (previously such a machine only offered Cancel).
+- The password on screen is sent at submit time; the invisible buffered copy is gone.
+- Escape cancels the request through a `Shortcut`; the never-focused `Item` with `Keys` handlers was
+  removed.
+- The error state resets when a new dialog opens, and the faillock timeout has a name.
+
+[1.0.1]: https://github.com/dev-eber/caelestia-polkit-agent/releases/tag/v1.0.1
+
 ## [1.0.0] — 2026-12-12
 
 ### Added
