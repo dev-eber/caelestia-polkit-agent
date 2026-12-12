@@ -24,6 +24,61 @@ import qs.services
 Scope {
     id: root
 
+    // ---- i18n ----
+    // Strings live in a plain dictionary so the plugin stays self-contained: the shell's
+    // Qt translator singleton is bound by shell.qml and overriding it would fight that binding.
+    readonly property string lang: {
+        const pref = `${GlobalConfig?.general?.language ?? "system"}`.toLowerCase();
+        const sys = `${Quickshell.env("LC_ALL") || Quickshell.env("LC_MESSAGES") || Quickshell.env("LANG") || Qt.locale().name || "en"}`.toLowerCase();
+        const code = (pref !== "system" && pref.length >= 2 ? pref : sys).slice(0, 2);
+        return root.strings[code] !== undefined ? code : "en";
+    }
+
+    readonly property var strings: ({
+        ru: {
+            fpPrompt: "Приложите палец к сенсору",
+            enterPassword: "Введите пароль",
+            authRequired: "Требуется аутентификация",
+            usePassword: "Использовать пароль",
+            cancel: "Отмена",
+            password: "Пароль",
+            locked: "Аккаунт заблокирован до %1 — войдите отпечатком",
+            fpTimeout: "Время ожидания пальца истекло",
+            wrongPassword: "Неверный пароль"
+        },
+        uk: {
+            fpPrompt: "Прикладіть палець до сенсора",
+            enterPassword: "Введіть пароль",
+            authRequired: "Потрібна автентифікація",
+            usePassword: "Використати пароль",
+            cancel: "Скасувати",
+            password: "Пароль",
+            locked: "Акаунт заблоковано до %1 — увійдіть відбитком",
+            fpTimeout: "Час очікування пальця минув",
+            wrongPassword: "Невірний пароль"
+        },
+        en: {
+            fpPrompt: "Place your finger on the sensor",
+            enterPassword: "Enter password",
+            authRequired: "Authentication required",
+            usePassword: "Use password",
+            cancel: "Cancel",
+            password: "Password",
+            locked: "Account locked until %1 — use your fingerprint",
+            fpTimeout: "Fingerprint wait timed out",
+            wrongPassword: "Wrong password"
+        }
+    })
+
+    function t(key) {
+        const dict = root.strings[root.lang] ?? root.strings.en;
+        let out = dict[key] ?? root.strings.en[key] ?? key;
+        for (let i = 1; i < arguments.length; i++)
+            out = out.replace("%" + i, arguments[i]);
+        return out;
+    }
+
+
     readonly property var flow: agent.flow
     readonly property bool active: agent.isActive
     readonly property bool pamWantsResponse: root.active && (root.flow?.isResponseRequired ?? false)
@@ -131,13 +186,13 @@ Scope {
         if (/^password:\s*$/i.test(m))
             return "";
         if (/verification timed out/i.test(m))
-            return qsTr("Время ожидания пальца истекло");
+            return root.t("fpTimeout");
         if (/place your finger/i.test(m))
-            return qsTr("Приложите палец к сенсору");
+            return root.t("fpPrompt");
         if (/authentication failure|incorrect password/i.test(m))
-            return qsTr("Неверный пароль");
+            return root.t("wrongPassword");
         if (/authentication is required/i.test(m))
-            return qsTr("Требуется аутентификация");
+            return root.t("authRequired");
         return text;
     }
 
@@ -289,12 +344,12 @@ Scope {
                     horizontalAlignment: Text.AlignHCenter
                     text: {
                         if (root.passwordMode)
-                            return root.pamText2(root.flow?.inputPrompt) || qsTr("Введите пароль");
+                            return root.pamText2(root.flow?.inputPrompt) || root.t("enterPassword");
                         if (root.pamWantsResponse)
-                            return qsTr("Введите пароль");
+                            return root.t("enterPassword");
                         if (root.waitingFinger)
-                            return qsTr("Приложите палец к сенсору");
-                        return qsTr("Требуется аутентификация");
+                            return root.t("fpPrompt");
+                        return root.t("authRequired");
                     }
                     color: Colours.palette.m3onSurface
                     font: Tokens.font.title.small
@@ -317,7 +372,7 @@ Scope {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     visible: root.accountLocked
-                    text: qsTr("Аккаунт заблокирован до %1 — войдите отпечатком").arg(root.lockUntil)
+                    text: root.t("locked", root.lockUntil)
                     color: Colours.palette.m3error
                     font: Tokens.font.body.small
                     wrapMode: Text.Wrap
@@ -359,7 +414,7 @@ Scope {
                     Text {
                         anchors.centerIn: parent
                         visible: !root.showField
-                        text: qsTr("Использовать пароль")
+                        text: root.t("usePassword")
                         color: Colours.palette.m3onSurface
                         font: Tokens.font.label.large
                     }
@@ -387,7 +442,7 @@ Scope {
                         anchors.fill: input
                         verticalAlignment: Text.AlignVCenter
                         visible: root.showField && input.text.length === 0
-                        text: qsTr("Пароль")
+                        text: root.t("password")
                         color: Colours.palette.m3onSurfaceVariant
                         font: Tokens.font.body.medium
                     }
@@ -437,7 +492,7 @@ Scope {
                         id: cancelLabel
 
                         anchors.centerIn: parent
-                        text: qsTr("Отмена")
+                        text: root.t("cancel")
                         color: Colours.palette.m3onSurface
                         font: Tokens.font.label.large
                     }
