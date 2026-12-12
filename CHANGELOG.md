@@ -5,6 +5,19 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.4] — 2026-12-12
+
+### Fixed
+
+- The fingerprint probe no longer loses the fingerprint path when it happens to run while PAM
+  holds the device: an inconclusive answer (“already claimed”, `PermissionDenied`, no output)
+  keeps the previous result instead of caching “no fingerprint”.
+- The header no longer claims the password is buffered, and the dead faillock timeout constant is gone.
+- The Cancel label follows the pressed fill, so it stays readable while pressed.
+- Focus is not pushed into a hidden password field when PAM asks for a response.
+
+[1.0.4]: https://github.com/dev-eber/caelestia-polkit-agent/releases/tag/v1.0.4
+
 ## [1.0.3] — 2026-12-12
 
 ### Fixed
