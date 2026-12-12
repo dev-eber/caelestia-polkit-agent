@@ -1,18 +1,46 @@
 # caelestia-polkit-agent
 
-Диалог аутентификации **polkit** в стиле [Całestia](https://github.com/caelestia-dots) для [Quickshell](https://quickshell.org): отпечаток пальца и пароль в одном компактном окне.
+Диалог аутентификации **polkit** для [Całestia](https://github.com/caelestia-dots) / [Quickshell](https://quickshell.org) —
+отпечаток пальца и пароль в одном компактном окне, целиком в стиле оболочки (Material You токены,
+типографика и анимации Całestia).
 
 Заменяет штатный `polkit-kde-authentication-agent-1`.
 
+<p align="center">
+  <img src="docs/screenshots/fingerprint.png" width="440" alt="Ожидание отпечатка">
+  <img src="docs/screenshots/password.png" width="440" alt="Ввод пароля">
+</p>
+
+---
+
 ## Возможности
 
-- **Отпечаток** — пульсирующая иконка, заголовок «Приложите палец к сенсору», под ним текст запроса (что именно авторизуем).
-- **Пароль** — кнопка «Использовать пароль» во всю ширину морфится в поле ввода; поддержка Enter и стрелки отправки.
-- **Ошибка пароля** — поле дёргается, очищается и обводится красным (как на локскрине Całestia).
-- **Блокировка аккаунта** — при активном `pam_faillock` показывается «Аккаунт заблокирован до HH:MM — войдите отпечатком», ввод пароля при этом скрыт (отпечаток проверяется до faillock и продолжает работать).
-- **Нет сенсора / отпечатков** — проверка через `fprintd-list`, сразу открывается поле пароля.
-- **Стиль** — цвета, типографика, радиусы и анимации из токенов Całestia (`Colours.palette.*`, `Tokens.*`).
-- **Компактность** — карточка 340 px, центрируется на активном мониторе (KWin).
+**Отпечаток.** Пульсирующая иконка сенсора, заголовок «Приложите палец к сенсору» и текст запроса —
+видно, что именно авторизуем, ещё до касания.
+
+**Пароль.** Кнопка «Использовать пароль» на всю ширину морфится в поле ввода; фокус ставится сразу,
+Enter отправляет, стрелка в поле тоже.
+
+**Ошибка.** Неверный пароль — поле дёргается, очищается и обводится красной рамкой.
+Поддерживаются сообщения PAM (в том числе локализованные).
+
+**Блокировка аккаунта.** Если `pam_faillock` временно заблокировал пользователя, диалог показывает
+«Аккаунт заблокирован до HH:MM — войдите отпечатком», а кнопка пароля и поле скрываются: пароль всё
+равно будет отклонён, а отпечаток проверяется до faillock и продолжает работать.
+
+**Нет сенсора / отпечатков.** Плагин проверяет `fprintd-list` и сразу открывает поле пароля, если
+отпечаток недоступен.
+
+**Компактность.** Карточка 340 px, центрируется на активном мониторе (KWin).
+
+## Скриншоты
+
+| Состояние | Что показано |
+|---|---|
+| <img src="docs/screenshots/fingerprint.png" width="360"> | Ожидание отпечатка: заголовок, текст запроса, «Использовать пароль», «Отмена» |
+| <img src="docs/screenshots/password.png" width="360"> | Ввод пароля: поле с фокусом и подсказкой |
+| <img src="docs/screenshots/error.png" width="360"> | Неверный пароль: красная рамка и тряска |
+| <img src="docs/screenshots/locked.png" width="360"> | Аккаунт заблокирован: предупреждение, ввод пароля скрыт |
 
 ## Требования
 
@@ -26,17 +54,18 @@
 ## Установка
 
 ```bash
-git clone <repo> ~/.config/caelestia/plugins/polkit-agent
+git clone https://github.com/dev-eber/caelestia-polkit-agent.git \
+  ~/.config/caelestia/plugins/polkit-agent
 ```
 
-Отключить штатный агент:
+Отключите штатный агент:
 
 ```bash
-~/.config/autostart/polkit-kde-authentication-agent-1.desktop
-# добавить: Hidden=true
+# ~/.config/autostart/polkit-kde-authentication-agent-1.desktop
+Hidden=true
 ```
 
-Перезапустить оболочку:
+Перезапустите оболочку:
 
 ```bash
 systemctl --user restart caelestia-shell.service
@@ -58,26 +87,37 @@ password    include     system-auth
 session     include     system-auth
 ```
 
-`timeout` — сколько ждать палец до перехода на пароль.
+`timeout` — сколько секунд ждать палец, прежде чем PAM перейдёт на пароль.
 
 ## Ограничения
 
-PAM последовательный: `pam_fprintd` удерживает диалог, поэтому пароль, введённый
-раньше, чем PAM его запросит, буферизуется и уходит в момент запроса (после таймаута
-отпечатка). Прервать ожидание пальца из пользовательской сессии нельзя: хелпер polkit
-работает от root в песочнице (`ProtectHome`, `PrivateTmp`, `/var` только на чтение),
-поэтому ни флаг-файл, ни сигнал до него не доходят.
+PAM последовательный: `pam_fprintd` удерживает диалог, поэтому пароль, введённый раньше, чем PAM его
+запросит, буферизуется и уходит в момент запроса (после окна отпечатка). Прервать ожидание пальца по
+кнопке нельзя: хелпер polkit работает от root в песочнице (`ProtectHome`, `PrivateTmp`, `/var` только
+на чтение), поэтому ни флаг-файл, ни сигнал до него не доходят.
 
 ## Структура
 
 ```
-.
-├── main.qml        # сам диалог (Scope + StyledWindow)
-├── metadata.json   # манифест плагина Całestia
+caelestia-polkit-agent/
+├── main.qml                 # диалог (Scope + StyledWindow)
+├── metadata.json            # манифест плагина Całestia
+├── docs/screenshots/*.png   # скриншоты
 ├── LICENSE
 └── README.md
 ```
 
-## Лицензия
+---
+
+## English
+
+A minimal polkit authentication agent for Całestia/Quickshell with fingerprint and password support.
+Compact 340 px card, Material You tokens, pulsing fingerprint prompt, pill button that morphs into the
+password field, shake + red outline on a wrong password, and a faillock notice that hides the password
+path while the account is locked. Requires Quickshell ≥ 0.3; drop it into
+`~/.config/caelestia/plugins/polkit-agent`, disable `polkit-kde-authentication-agent-1`, restart the
+shell.
+
+## Лицензия / License
 
 MIT
