@@ -114,6 +114,9 @@ caelestia-polkit-agent/
 ├── main.qml                 # the dialog (Scope + StyledWindow)
 ├── i18n.js                  # 52 languages, selected by system locale
 ├── metadata.json            # Całestia plugin manifest
+├── CHANGELOG.md             # release history (Keep a Changelog)
+├── scripts/release.sh       # bump version, tag, push, publish release + archive
+├── .github/workflows/       # CI: tag must match metadata.json version
 ├── docs/screenshots/<lang>/*.png  # screenshots
 ├── README.md                # English (default)
 ├── README.ru.md             # Russian

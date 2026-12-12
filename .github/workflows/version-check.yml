@@ -1,0 +1,25 @@
+name: version-check
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  tag-matches-manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: metadata.json version must equal the tag
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          meta="$(python3 -c "import json;print(json.load(open('metadata.json'))['version'])")"
+          echo "tag=$tag metadata=$meta"
+          if [ "$tag" != "$meta" ]; then
+            echo "::error::tag $tag does not match metadata.json version $meta"
+            exit 1
+          fi
