@@ -11,6 +11,7 @@ import qs.components
 import qs.components.containers
 import qs.components.controls
 import qs.services
+import "i18n.js" as I18n
 
 // Polkit authentication agent in the Caelestia style.
 //
@@ -25,59 +26,15 @@ Scope {
     id: root
 
     // ---- i18n ----
-    // Strings live in a plain dictionary so the plugin stays self-contained; the language
-    // follows the system locale and unknown languages fall back to English.
-    readonly property string lang: {
-        // system locale only: LC_ALL > LC_MESSAGES > LANG > Qt; unknown languages fall back to English
-        const sys = `${Quickshell.env("LC_ALL") || Quickshell.env("LC_MESSAGES") || Quickshell.env("LANG") || Qt.locale().name || "en"}`.toLowerCase();
-        const code = sys.slice(0, 2);
-        return root.strings[code] !== undefined ? code : "en";
-    }
-
-    readonly property var strings: ({
-        ru: {
-            fpPrompt: "Приложите палец к сенсору",
-            enterPassword: "Введите пароль",
-            authRequired: "Требуется аутентификация",
-            usePassword: "Использовать пароль",
-            cancel: "Отмена",
-            password: "Пароль",
-            locked: "Аккаунт заблокирован до %1 — войдите отпечатком",
-            fpTimeout: "Время ожидания пальца истекло",
-            wrongPassword: "Неверный пароль"
-        },
-        uk: {
-            fpPrompt: "Прикладіть палець до сенсора",
-            enterPassword: "Введіть пароль",
-            authRequired: "Потрібна автентифікація",
-            usePassword: "Використати пароль",
-            cancel: "Скасувати",
-            password: "Пароль",
-            locked: "Акаунт заблоковано до %1 — увійдіть відбитком",
-            fpTimeout: "Час очікування пальця минув",
-            wrongPassword: "Невірний пароль"
-        },
-        en: {
-            fpPrompt: "Place your finger on the sensor",
-            enterPassword: "Enter password",
-            authRequired: "Authentication required",
-            usePassword: "Use password",
-            cancel: "Cancel",
-            password: "Password",
-            locked: "Account locked until %1 — use your fingerprint",
-            fpTimeout: "Fingerprint wait timed out",
-            wrongPassword: "Wrong password"
-        }
-    })
+    // Translations live in i18n.js; the language follows the system locale and falls back to English.
+    readonly property string lang: I18n.detect(`${Quickshell.env("LC_ALL") || Quickshell.env("LC_MESSAGES") || Quickshell.env("LANG") || Qt.locale().name || "en"}`)
 
     function t(key) {
-        const dict = root.strings[root.lang] ?? root.strings.en;
-        let out = dict[key] ?? root.strings.en[key] ?? key;
+        const args = [root.lang, key];
         for (let i = 1; i < arguments.length; i++)
-            out = out.replace("%" + i, arguments[i]);
-        return out;
+            args.push(arguments[i]);
+        return I18n.t.apply(null, args);
     }
-
 
     readonly property var flow: agent.flow
     readonly property bool active: agent.isActive

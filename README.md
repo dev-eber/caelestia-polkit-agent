@@ -33,8 +33,29 @@ Enter отправляет, стрелка в поле тоже.
 
 **Компактность.** Карточка 340 px, центрируется на активном мониторе (KWin).
 
-**Локализация.** Язык определяется системной локалью: `LC_ALL` → `LC_MESSAGES` → `LANG` → `Qt.locale()`.
-Есть **ru**, **uk** и **en**; для всех остальных языков интерфейс показывается на английском.
+**Локализация.** Язык определяется системной локалью: `LC_ALL` → `LC_MESSAGES` → `LANG` → `Qt.locale()`,
+с учётом региона (например, `pt_BR`, `zh_CN`, `zh_TW`). Если языка нет — английский.
+
+Поддерживаются 52 языка:
+
+| | | | |
+|---|---|---|---|
+| `en` English | `ru` Русский | `uk` Українська | `be` Беларуская |
+| `de` Deutsch | `fr` Français | `es` Español | `it` Italiano |
+| `pt` Português | `pt_BR` Português (BR) | `nl` Nederlands | `pl` Polski |
+| `cs` Čeština | `sk` Slovenčina | `hu` Magyar | `ro` Română |
+| `bg` Български | `el` Ελληνικά | `tr` Türkçe | `sv` Svenska |
+| `da` Dansk | `nb` Norsk bokmål | `fi` Suomi | `et` Eesti |
+| `lv` Latviešu | `lt` Lietuvių | `is` Íslenska | `he` עברית |
+| `ar` العربية | `fa` فارسی | `hi` हिन्दी | `th` ไทย |
+| `vi` Tiếng Việt | `id` Bahasa Indonesia | `ms` Bahasa Melayu | `zh_CN` 简体中文 |
+| `zh_TW` 繁體中文 | `ja` 日本語 | `ko` 한국어 | `ca` Català |
+| `gl` Galego | `eu` Euskara | `sr` Srpski | `hr` Hrvatski |
+| `sl` Slovenščina | `mk` Македонски | `sq` Shqip | `ka` ქართული |
+| `hy` Հայերեն | `az` Azərbaycanca | `kk` Қазақша | `uz` Oʻzbekcha |
+
+Добавить язык — одна запись в `i18n.js` (ключи: `fpPrompt`, `enterPassword`, `authRequired`,
+`usePassword`, `cancel`, `password`, `locked`, `fpTimeout`, `wrongPassword`).
 
 
 ## Скриншоты
@@ -105,6 +126,7 @@ PAM последовательный: `pam_fprintd` удерживает диа�
 ```
 caelestia-polkit-agent/
 ├── main.qml                 # диалог (Scope + StyledWindow)
+├── i18n.js                  # 52 языка, выбор по системной локали
 ├── metadata.json            # манифест плагина Całestia
 ├── docs/screenshots/*.png   # скриншоты
 ├── LICENSE
@@ -120,7 +142,8 @@ Compact 340 px card, Material You tokens, pulsing fingerprint prompt, pill butto
 password field, shake + red outline on a wrong password, and a faillock notice that hides the password
 path while the account is locked. Requires Quickshell ≥ 0.3; drop it into
 `~/.config/caelestia/plugins/polkit-agent`, disable `polkit-kde-authentication-agent-1`, restart the
-shell. Strings follow the system locale (ru/uk/en, English fallback).
+shell. UI strings are translated into 52 languages (see `i18n.js`); the language follows the system
+locale, with English as the fallback.
 
 ## Лицензия / License
 
