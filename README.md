@@ -1,107 +1,78 @@
 # caelestia-polkit-agent
 
-Диалог аутентификации **polkit** для [Całestia](https://github.com/caelestia-dots) / [Quickshell](https://quickshell.org) —
-отпечаток пальца и пароль в одном компактном окне, целиком в стиле оболочки (Material You токены,
-типографика и анимации Całestia).
+**English** · [Русский](README.ru.md) · [中文](README.zh.md) · [Français](README.fr.md)
 
-Заменяет штатный `polkit-kde-authentication-agent-1`.
+A polkit authentication dialog for [Całestia](https://github.com/caelestia-dots) / [Quickshell](https://quickshell.org) —
+fingerprint and password in one compact card, styled entirely with the shell's Material You tokens,
+typography and animations.
+
+Replaces the stock `polkit-kde-authentication-agent-1`.
 
 <p align="center">
-  <img src="docs/screenshots/fingerprint.png" width="440" alt="Ожидание отпечатка">
-  <img src="docs/screenshots/password.png" width="440" alt="Ввод пароля">
+  <img src="docs/screenshots/fingerprint.png" width="440" alt="Waiting for fingerprint">
+  <img src="docs/screenshots/password.png" width="440" alt="Password entry">
 </p>
 
----
+## Features
 
-## Возможности
+- **Fingerprint.** Pulsing sensor icon, a “Place your finger on the sensor” title and the request text —
+  you see what you are authorising before touching anything.
+- **Password.** A full-width “Use password” pill that morphs into the input field; focus is set
+  immediately, Enter submits, and an arrow inside the field does the same.
+- **Errors.** A wrong password shakes the field, clears it and outlines it in red. PAM messages are
+  localised as well.
+- **Locked account.** When `pam_faillock` has locked the account, the dialog shows
+  “Account locked until HH:MM — use your fingerprint” and hides the password affordances: the password
+  would be rejected anyway, while the fingerprint is checked before faillock and still works.
+- **No sensor / no enrolled prints.** The plugin probes `fprintd-list` and opens the password field right
+  away when fingerprint authentication is unavailable.
+- **Localisation.** 52 languages, selected from the system locale; English is the fallback.
+- **Compact.** A 340 px card centred on the active monitor (KWin).
 
-**Отпечаток.** Пульсирующая иконка сенсора, заголовок «Приложите палец к сенсору» и текст запроса —
-видно, что именно авторизуем, ещё до касания.
+## Screenshots
 
-**Пароль.** Кнопка «Использовать пароль» на всю ширину морфится в поле ввода; фокус ставится сразу,
-Enter отправляет, стрелка в поле тоже.
-
-**Ошибка.** Неверный пароль — поле дёргается, очищается и обводится красной рамкой.
-Поддерживаются сообщения PAM (в том числе локализованные).
-
-**Блокировка аккаунта.** Если `pam_faillock` временно заблокировал пользователя, диалог показывает
-«Аккаунт заблокирован до HH:MM — войдите отпечатком», а кнопка пароля и поле скрываются: пароль всё
-равно будет отклонён, а отпечаток проверяется до faillock и продолжает работать.
-
-**Нет сенсора / отпечатков.** Плагин проверяет `fprintd-list` и сразу открывает поле пароля, если
-отпечаток недоступен.
-
-**Компактность.** Карточка 340 px, центрируется на активном мониторе (KWin).
-
-**Локализация.** Язык определяется системной локалью: `LC_ALL` → `LC_MESSAGES` → `LANG` → `Qt.locale()`,
-с учётом региона (например, `pt_BR`, `zh_CN`, `zh_TW`). Если языка нет — английский.
-
-Поддерживаются 52 языка:
-
-| | | | |
-|---|---|---|---|
-| `en` English | `ru` Русский | `uk` Українська | `be` Беларуская |
-| `de` Deutsch | `fr` Français | `es` Español | `it` Italiano |
-| `pt` Português | `pt_BR` Português (BR) | `nl` Nederlands | `pl` Polski |
-| `cs` Čeština | `sk` Slovenčina | `hu` Magyar | `ro` Română |
-| `bg` Български | `el` Ελληνικά | `tr` Türkçe | `sv` Svenska |
-| `da` Dansk | `nb` Norsk bokmål | `fi` Suomi | `et` Eesti |
-| `lv` Latviešu | `lt` Lietuvių | `is` Íslenska | `he` עברית |
-| `ar` العربية | `fa` فارسی | `hi` हिन्दी | `th` ไทย |
-| `vi` Tiếng Việt | `id` Bahasa Indonesia | `ms` Bahasa Melayu | `zh_CN` 简体中文 |
-| `zh_TW` 繁體中文 | `ja` 日本語 | `ko` 한국어 | `ca` Català |
-| `gl` Galego | `eu` Euskara | `sr` Srpski | `hr` Hrvatski |
-| `sl` Slovenščina | `mk` Македонски | `sq` Shqip | `ka` ქართული |
-| `hy` Հայերեն | `az` Azərbaycanca | `kk` Қазақша | `uz` Oʻzbekcha |
-
-Добавить язык — одна запись в `i18n.js` (ключи: `fpPrompt`, `enterPassword`, `authRequired`,
-`usePassword`, `cancel`, `password`, `locked`, `fpTimeout`, `wrongPassword`).
-
-
-## Скриншоты
-
-| Состояние | Что показано |
+| State | What it shows |
 |---|---|
-| <img src="docs/screenshots/fingerprint.png" width="360"> | Ожидание отпечатка: заголовок, текст запроса, «Использовать пароль», «Отмена» |
-| <img src="docs/screenshots/password.png" width="360"> | Ввод пароля: поле с фокусом и подсказкой |
-| <img src="docs/screenshots/error.png" width="360"> | Неверный пароль: красная рамка и тряска |
-| <img src="docs/screenshots/locked.png" width="360"> | Аккаунт заблокирован: предупреждение, ввод пароля скрыт |
+| <img src="docs/screenshots/fingerprint.png" width="360"> | Waiting for the fingerprint: title, request text, “Use password”, “Cancel” |
+| <img src="docs/screenshots/password.png" width="360"> | Password entry: focused field with a placeholder |
+| <img src="docs/screenshots/error.png" width="360"> | Wrong password: red outline and shake |
+| <img src="docs/screenshots/locked.png" width="360"> | Locked account: warning, password entry hidden |
 
-## Требования
+## Requirements
 
-| Компонент | Версия |
+| Component | Version |
 |---|---|
-| Quickshell | ≥ 0.3 (модуль `Quickshell.Services.Polkit`) |
-| Całestia shell | актуальная |
+| Quickshell | ≥ 0.3 (`Quickshell.Services.Polkit` module) |
+| Całestia shell | current |
 | polkit | — |
-| fprintd | для отпечатка |
+| fprintd | for the fingerprint |
 
-## Установка
+## Install
 
 ```bash
 git clone https://github.com/dev-eber/caelestia-polkit-agent.git \
   ~/.config/caelestia/plugins/polkit-agent
 ```
 
-Отключите штатный агент:
+Disable the stock agent:
 
 ```bash
 # ~/.config/autostart/polkit-kde-authentication-agent-1.desktop
 Hidden=true
 ```
 
-Перезапустите оболочку:
+Restart the shell:
 
 ```bash
 systemctl --user restart caelestia-shell.service
 ```
 
-Плагин подхватывается `PluginLoader` Całestia автоматически; отключить можно в настройках
+The plugin is picked up by Całestia's `PluginLoader` automatically; it can be disabled in the settings
 (`Plugins` → `disabledPlugins`).
 
 ## PAM
 
-Для отпечатка в polkit-запросах `/etc/pam.d/polkit-1`:
+For fingerprint authentication in polkit requests, `/etc/pam.d/polkit-1`:
 
 ```
 #%PAM-1.0
@@ -112,39 +83,42 @@ password    include     system-auth
 session     include     system-auth
 ```
 
-`timeout` — сколько секунд ждать палец, прежде чем PAM перейдёт на пароль.
+`timeout` is how long to wait for a finger before PAM falls back to the password.
 
-## Ограничения
+## Localisation
 
-PAM последовательный: `pam_fprintd` удерживает диалог, поэтому пароль, введённый раньше, чем PAM его
-запросит, буферизуется и уходит в момент запроса (после окна отпечатка). Прервать ожидание пальца по
-кнопке нельзя: хелпер polkit работает от root в песочнице (`ProtectHome`, `PrivateTmp`, `/var` только
-на чтение), поэтому ни флаг-файл, ни сигнал до него не доходят.
+The language follows the system locale: `LC_ALL` → `LC_MESSAGES` → `LANG` → `Qt.locale()`, including the
+region (`pt_BR`, `zh_CN`, `zh_TW`). Unknown languages fall back to English.
 
-## Структура
+Supported: `en` `ru` `uk` `be` `de` `fr` `es` `it` `pt` `pt_BR` `nl` `pl` `cs` `sk` `hu` `ro` `bg` `el`
+`tr` `sv` `da` `nb` `fi` `et` `lv` `lt` `is` `he` `ar` `fa` `hi` `th` `vi` `id` `ms` `zh_CN` `zh_TW`
+`ja` `ko` `ca` `gl` `eu` `sr` `hr` `sl` `mk` `sq` `ka` `hy` `az` `kk` `uz`.
+
+Adding a language is a single entry in `i18n.js` (keys: `fpPrompt`, `enterPassword`, `authRequired`,
+`usePassword`, `cancel`, `password`, `locked`, `fpTimeout`, `wrongPassword`).
+
+## Limitations
+
+PAM is sequential: `pam_fprintd` holds the conversation, so a password typed before PAM asks for it is
+buffered and delivered when it does (after the fingerprint window). Interrupting the fingerprint wait from
+the button is impossible: the polkit helper runs as root inside a sandbox (`ProtectHome`, `PrivateTmp`,
+read-only `/var`), so neither a flag file nor a signal reaches it.
+
+## Structure
 
 ```
 caelestia-polkit-agent/
-├── main.qml                 # диалог (Scope + StyledWindow)
-├── i18n.js                  # 52 языка, выбор по системной локали
-├── metadata.json            # манифест плагина Całestia
-├── docs/screenshots/*.png   # скриншоты
-├── LICENSE
-└── README.md
+├── main.qml                 # the dialog (Scope + StyledWindow)
+├── i18n.js                  # 52 languages, selected by system locale
+├── metadata.json            # Całestia plugin manifest
+├── docs/screenshots/*.png   # screenshots
+├── README.md                # English (default)
+├── README.ru.md             # Russian
+├── README.zh.md             # Chinese
+├── README.fr.md             # French
+└── LICENSE                  # MIT
 ```
 
----
-
-## English
-
-A minimal polkit authentication agent for Całestia/Quickshell with fingerprint and password support.
-Compact 340 px card, Material You tokens, pulsing fingerprint prompt, pill button that morphs into the
-password field, shake + red outline on a wrong password, and a faillock notice that hides the password
-path while the account is locked. Requires Quickshell ≥ 0.3; drop it into
-`~/.config/caelestia/plugins/polkit-agent`, disable `polkit-kde-authentication-agent-1`, restart the
-shell. UI strings are translated into 52 languages (see `i18n.js`); the language follows the system
-locale, with English as the fallback.
-
-## Лицензия / License
+## License
 
 MIT

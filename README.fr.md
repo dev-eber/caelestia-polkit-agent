@@ -1,0 +1,125 @@
+# caelestia-polkit-agent
+
+[English](README.md) · [Русский](README.ru.md) · [中文](README.zh.md) · **Français**
+
+Boîte de dialogue d'authentification **polkit** pour [Całestia](https://github.com/caelestia-dots) / [Quickshell](https://quickshell.org) —
+empreinte digitale et mot de passe dans une carte compacte, entièrement stylée avec les jetons Material You,
+la typographie et les animations du shell.
+
+Remplace l'agent standard `polkit-kde-authentication-agent-1`.
+
+<p align="center">
+  <img src="docs/screenshots/fingerprint.png" width="440" alt="Attente de l'empreinte">
+  <img src="docs/screenshots/password.png" width="440" alt="Saisie du mot de passe">
+</p>
+
+## Fonctionnalités
+
+- **Empreinte.** Icône du capteur pulsante, titre « Placez le doigt sur le capteur » et texte de la requête —
+  on voit ce que l'on autorise avant même de toucher.
+- **Mot de passe.** Un bouton pleine largeur « Utiliser le mot de passe » se transforme en champ de saisie ;
+  le focus est immédiat, Entrée valide, et une flèche dans le champ fait de même.
+- **Erreurs.** Un mot de passe incorrect fait trembler le champ, le vide et l'entoure de rouge. Les messages
+  PAM sont également traduits.
+- **Compte verrouillé.** Si `pam_faillock` a verrouillé le compte, la boîte affiche
+  « Compte verrouillé jusqu'à HH:MM — utilisez votre empreinte » et masque la saisie du mot de passe :
+  celui-ci serait de toute façon refusé, tandis que l'empreinte est vérifiée avant faillock et fonctionne
+  toujours.
+- **Pas de capteur / pas d'empreintes.** Le plugin interroge `fprintd-list` et affiche directement le champ
+  de mot de passe lorsque l'empreinte est indisponible.
+- **Localisation.** 52 langues, choisies selon la locale du système ; l'anglais sert de repli.
+- **Compact.** Carte de 340 px, centrée sur l'écran actif (KWin).
+
+## Captures d'écran
+
+| État | Contenu |
+|---|---|
+| <img src="docs/screenshots/fingerprint.png" width="360"> | Attente de l'empreinte : titre, texte de la requête, « Utiliser le mot de passe », « Annuler » |
+| <img src="docs/screenshots/password.png" width="360"> | Saisie du mot de passe : champ focalisé avec un texte indicatif |
+| <img src="docs/screenshots/error.png" width="360"> | Mot de passe incorrect : contour rouge et secousse |
+| <img src="docs/screenshots/locked.png" width="360"> | Compte verrouillé : avertissement, saisie masquée |
+
+## Prérequis
+
+| Composant | Version |
+|---|---|
+| Quickshell | ≥ 0.3 (module `Quickshell.Services.Polkit`) |
+| Całestia shell | actuelle |
+| polkit | — |
+| fprintd | pour l'empreinte |
+
+## Installation
+
+```bash
+git clone https://github.com/dev-eber/caelestia-polkit-agent.git \
+  ~/.config/caelestia/plugins/polkit-agent
+```
+
+Désactivez l'agent standard :
+
+```bash
+# ~/.config/autostart/polkit-kde-authentication-agent-1.desktop
+Hidden=true
+```
+
+Redémarrez le shell :
+
+```bash
+systemctl --user restart caelestia-shell.service
+```
+
+Le plugin est chargé automatiquement par le `PluginLoader` de Całestia ; il peut être désactivé dans les
+réglages (`Plugins` → `disabledPlugins`).
+
+## PAM
+
+Pour l'empreinte dans les requêtes polkit, `/etc/pam.d/polkit-1` :
+
+```
+#%PAM-1.0
+auth        sufficient  pam_fprintd.so max-tries=2 timeout=30
+auth        include     system-auth
+account     include     system-auth
+password    include     system-auth
+session     include     system-auth
+```
+
+`timeout` correspond au temps d'attente d'un doigt avant que PAM ne passe au mot de passe.
+
+## Localisation
+
+La langue suit la locale du système : `LC_ALL` → `LC_MESSAGES` → `LANG` → `Qt.locale()`, région comprise
+(`pt_BR`, `zh_CN`, `zh_TW`). Les langues inconnues retombent sur l'anglais.
+
+Prises en charge : `en` `ru` `uk` `be` `de` `fr` `es` `it` `pt` `pt_BR` `nl` `pl` `cs` `sk` `hu` `ro` `bg`
+`el` `tr` `sv` `da` `nb` `fi` `et` `lv` `lt` `is` `he` `ar` `fa` `hi` `th` `vi` `id` `ms` `zh_CN` `zh_TW`
+`ja` `ko` `ca` `gl` `eu` `sr` `hr` `sl` `mk` `sq` `ka` `hy` `az` `kk` `uz`.
+
+Ajouter une langue se fait en une entrée dans `i18n.js` (clés : `fpPrompt`, `enterPassword`, `authRequired`,
+`usePassword`, `cancel`, `password`, `locked`, `fpTimeout`, `wrongPassword`).
+
+## Limites
+
+PAM est séquentiel : `pam_fprintd` garde la conversation, donc un mot de passe saisi avant que PAM ne le
+demande est mis en tampon et transmis au moment voulu (après la fenêtre d'empreinte). Interrompre l'attente
+de l'empreinte depuis le bouton est impossible : l'assistant polkit s'exécute en root dans un bac à sable
+(`ProtectHome`, `PrivateTmp`, `/var` en lecture seule), ni fichier d'état ni signal ne l'atteignent.
+
+## Structure
+
+```
+caelestia-polkit-agent/
+├── main.qml                 # la boîte de dialogue (Scope + StyledWindow)
+├── i18n.js                  # 52 langues, choisies selon la locale système
+├── metadata.json            # manifeste du plugin Całestia
+├── docs/screenshots/*.png   # captures d'écran
+├── README.md                # anglais (par défaut)
+├── README.ru.md             # russe
+├── README.zh.md             # chinois
+├── README.fr.md             # français
+└── LICENSE                  # MIT
+```
+
+## Licence
+
+MIT

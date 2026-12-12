@@ -1,0 +1,116 @@
+# caelestia-polkit-agent
+
+[English](README.md) · [Русский](README.ru.md) · **中文** · [Français](README.fr.md)
+
+适用于 [Całestia](https://github.com/caelestia-dots) / [Quickshell](https://quickshell.org) 的 **polkit** 认证对话框——
+指纹与密码集成在一张紧凑的卡片中，完全采用桌面外壳的 Material You 令牌、排版与动画风格。
+
+用于替代系统自带的 `polkit-kde-authentication-agent-1`。
+
+<p align="center">
+  <img src="docs/screenshots/fingerprint.png" width="440" alt="等待指纹">
+  <img src="docs/screenshots/password.png" width="440" alt="输入密码">
+</p>
+
+## 功能
+
+- **指纹。** 脉冲的传感器图标，“请将手指放在传感器上”标题以及请求文本——在触碰之前就能看到正在授权什么。
+- **密码。** 全宽的“使用密码”按钮会变形为输入框；自动获得焦点，Enter 提交，输入框内的箭头同样可以提交。
+- **错误提示。** 密码错误时输入框抖动、清空并显示红色边框；PAM 的消息也会被翻译。
+- **账户锁定。** 当 `pam_faillock` 暂时锁定用户时，对话框显示“账户已锁定至 HH:MM — 请使用指纹登录”，
+  并隐藏密码输入：此时密码必然被拒绝，而指纹在 faillock 之前校验，仍然有效。
+- **无传感器 / 无指纹。** 插件会检查 `fprintd-list`，若指纹不可用则直接显示密码输入框。
+- **多语言。** 52 种语言，根据系统区域设置自动选择；英语为后备。
+- **紧凑。** 340 px 卡片，居中显示在当前活动的显示器上（KWin）。
+
+## 截图
+
+| 状态 | 说明 |
+|---|---|
+| <img src="docs/screenshots/fingerprint.png" width="360"> | 等待指纹：标题、请求文本、“使用密码”、“取消” |
+| <img src="docs/screenshots/password.png" width="360"> | 输入密码：带占位符的聚焦输入框 |
+| <img src="docs/screenshots/error.png" width="360"> | 密码错误：红色边框并抖动 |
+| <img src="docs/screenshots/locked.png" width="360"> | 账户已锁定：显示警告，隐藏密码输入 |
+
+## 依赖
+
+| 组件 | 版本 |
+|---|---|
+| Quickshell | ≥ 0.3（`Quickshell.Services.Polkit` 模块） |
+| Całestia shell | 最新版 |
+| polkit | — |
+| fprintd | 用于指纹 |
+
+## 安装
+
+```bash
+git clone https://github.com/dev-eber/caelestia-polkit-agent.git \
+  ~/.config/caelestia/plugins/polkit-agent
+```
+
+禁用自带代理：
+
+```bash
+# ~/.config/autostart/polkit-kde-authentication-agent-1.desktop
+Hidden=true
+```
+
+重启外壳：
+
+```bash
+systemctl --user restart caelestia-shell.service
+```
+
+插件会被 Całestia 的 `PluginLoader` 自动加载；也可在设置中禁用（`Plugins` → `disabledPlugins`）。
+
+## PAM
+
+要在 polkit 请求中使用指纹，请编辑 `/etc/pam.d/polkit-1`：
+
+```
+#%PAM-1.0
+auth        sufficient  pam_fprintd.so max-tries=2 timeout=30
+auth        include     system-auth
+account     include     system-auth
+password    include     system-auth
+session     include     system-auth
+```
+
+`timeout` 是等待手指多久后回退到密码。
+
+## 多语言
+
+语言跟随系统区域设置：`LC_ALL` → `LC_MESSAGES` → `LANG` → `Qt.locale()`，并区分地区
+（`pt_BR`、`zh_CN`、`zh_TW`）。未知语言回退到英语。
+
+已支持：`en` `ru` `uk` `be` `de` `fr` `es` `it` `pt` `pt_BR` `nl` `pl` `cs` `sk` `hu` `ro` `bg` `el`
+`tr` `sv` `da` `nb` `fi` `et` `lv` `lt` `is` `he` `ar` `fa` `hi` `th` `vi` `id` `ms` `zh_CN` `zh_TW`
+`ja` `ko` `ca` `gl` `eu` `sr` `hr` `sl` `mk` `sq` `ka` `hy` `az` `kk` `uz`。
+
+新增语言只需在 `i18n.js` 中添加一条记录（键：`fpPrompt`、`enterPassword`、`authRequired`、
+`usePassword`、`cancel`、`password`、`locked`、`fpTimeout`、`wrongPassword`）。
+
+## 局限性
+
+PAM 是顺序执行的：`pam_fprintd` 会占用会话，因此在 PAM 请求密码之前输入的密码会被缓存，并在请求时提交
+（即在指纹等待窗口之后）。无法通过按钮中断指纹等待：polkit 助手以 root 身份运行在沙箱中
+（`ProtectHome`、`PrivateTmp`、只读的 `/var`），标记文件或信号都无法送达。
+
+## 项目结构
+
+```
+caelestia-polkit-agent/
+├── main.qml                 # 对话框（Scope + StyledWindow）
+├── i18n.js                  # 52 种语言，按系统区域设置选择
+├── metadata.json            # Całestia 插件清单
+├── docs/screenshots/*.png   # 截图
+├── README.md                # 英语（默认）
+├── README.ru.md             # 俄语
+├── README.zh.md             # 中文
+├── README.fr.md             # 法语
+└── LICENSE                  # MIT
+```
+
+## 许可证
+
+MIT
