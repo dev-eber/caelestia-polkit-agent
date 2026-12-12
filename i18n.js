@@ -12,8 +12,11 @@ var STRINGS = {
         cancel: "Cancel",
         password: "Password",
         locked: "Account locked until %1 — use your fingerprint",
+        lockedNoFingerprint: "Account locked until %1",
         fpTimeout: "Fingerprint wait timed out",
         wrongPassword: "Wrong password",
+        agentTitle: "Polkit agent is not registered",
+        agentBody: "Another polkit agent owns this session. Stop and mask plasma-polkit-agent.service to use this plugin.",
     },
     "ru": {
         fpPrompt: "Приложите палец к сенсору",

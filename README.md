@@ -55,12 +55,16 @@ git clone https://github.com/dev-eber/caelestia-polkit-agent.git \
   ~/.config/caelestia/plugins/polkit-agent
 ```
 
-Disable the stock agent:
+Disable the stock agent. On Plasma 6 it is a user service, and a re-login starts it again unless
+it is masked:
 
 ```bash
-# ~/.config/autostart/polkit-kde-authentication-agent-1.desktop
-Hidden=true
+systemctl --user stop plasma-polkit-agent.service
+systemctl --user mask plasma-polkit-agent.service
 ```
+
+If another agent still owns the polkit subject, the plugin cannot register: it shows a desktop
+notification explaining this instead of failing silently.
 
 Restart the shell:
 

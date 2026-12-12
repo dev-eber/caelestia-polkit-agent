@@ -54,12 +54,16 @@ git clone https://github.com/dev-eber/caelestia-polkit-agent.git \
   ~/.config/caelestia/plugins/polkit-agent
 ```
 
-Отключите штатный агент:
+Отключите штатный агент. В Plasma 6 это пользовательский сервис, и после перелогина он снова
+запускается — поэтому его нужно замаскировать:
 
 ```bash
-# ~/.config/autostart/polkit-kde-authentication-agent-1.desktop
-Hidden=true
+systemctl --user stop plasma-polkit-agent.service
+systemctl --user mask plasma-polkit-agent.service
 ```
+
+Если субъектом polkit всё ещё владеет другой агент, плагин не сможет зарегистрироваться: вместо
+тихого отказа он покажет уведомление с объяснением.
 
 Перезапустите оболочку:
 

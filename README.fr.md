@@ -56,12 +56,16 @@ git clone https://github.com/dev-eber/caelestia-polkit-agent.git \
   ~/.config/caelestia/plugins/polkit-agent
 ```
 
-Désactivez l'agent standard :
+Désactivez l'agent standard. Sous Plasma 6 c'est un service utilisateur, et une reconnexion le
+relance s'il n'est pas masqué :
 
 ```bash
-# ~/.config/autostart/polkit-kde-authentication-agent-1.desktop
-Hidden=true
+systemctl --user stop plasma-polkit-agent.service
+systemctl --user mask plasma-polkit-agent.service
 ```
+
+Si un autre agent possède encore le sujet polkit, le plugin ne peut pas s'enregistrer : il affiche
+une notification expliquant la situation au lieu d'échouer silencieusement.
 
 Redémarrez le shell :
 

@@ -16,8 +16,8 @@ import "i18n.js" as I18n
 // Polkit authentication agent in the Caelestia style.
 //
 // Compact dialog with two states:
-//   * waiting for the sensor -> pulsing fingerprint, one wide "Использовать пароль"
-//     pill that morphs into the password field, destructive "Отмена" below it
+//   * waiting for the sensor -> pulsing fingerprint, one wide "Use password"
+//     pill that morphs into the password field, destructive "Cancel" below it
 //   * PAM asks for the password -> the same pill already shows the field
 //
 // PAM cannot switch modules mid-conversation, so a password typed before PAM asks is
@@ -60,7 +60,14 @@ Scope {
     // The password field is derived, never stored, so it cannot go stale between dialogs.
     readonly property bool showField: (root.noFingerprintPath || !root.accountLocked)
         && (root.passwordRequested || root.pamWantsResponse || root.noFingerprintPath)
-    readonly property bool waitingFinger: !root.showField && /finger|fingerprint|палец/i.test(root.pamText)
+    readonly property bool waitingFinger: root.probeKnown && root.fingerprintAvailable
+        && !root.showField && /finger|fingerprint|палец/i.test(root.pamText)
+
+    // PAM asked for a response at least once: keep the header from dropping back to the
+    // generic title between PAM turns.
+    property bool prompted: false
+    property bool probeLogged: false
+    property bool warnedUnregistered: false
 
     function refreshLock(): void {
         faillockProbe.running = true;
@@ -69,15 +76,50 @@ Scope {
     onActiveChanged: {
         if (root.active) {
             root.authError = false;
+            root.prompted = false;
             root.refreshLock();
         } else {
             root.passwordRequested = false;
             root.authError = false;
+            root.prompted = false;
             probeTimer.restart();
         }
     }
 
     Component.onCompleted: probe.running = true
+
+    // A stock Plasma session already owns the polkit subject; registration then fails
+    // silently and the plugin just looks installed. Say so once.
+    function warnUnregistered(): void {
+        if (root.warnedUnregistered)
+            return;
+        root.warnedUnregistered = true;
+        Notifs.addShellNotification({
+            appName: "Polkit Agent",
+            summary: root.t("agentTitle"),
+            body: root.t("agentBody"),
+            materialIcon: "warning",
+            resident: false
+        });
+    }
+
+    Connections {
+        target: agent
+
+        function onIsRegisteredChanged() {
+            if (!agent.isRegistered)
+                root.warnUnregistered();
+        }
+    }
+
+    Timer {
+        interval: 2500
+        running: true
+        onTriggered: {
+            if (!agent.isRegistered)
+                root.warnUnregistered();
+        }
+    }
 
     Timer {
         id: lockPoll
@@ -90,18 +132,23 @@ Scope {
     Process {
         id: faillockProbe
 
-        command: ["bash", "-c", "faillock --user \"$USER\" 2>/dev/null"]
+        command: ["bash", "-c", "faillock --user \"$USER\" 2>/dev/null; echo '---conf---'; grep -E '^[[:space:]]*(deny|unlock_time)[[:space:]]*=' /etc/security/faillock.conf 2>/dev/null"]
 
         stdout: StdioCollector {
             onStreamFinished: {
-                const lines = (text || "").split("\n").filter(l => /\sV\s*$/.test(l));
-                if (lines.length === 0) {
+                const raw = text || "";
+                const conf = raw.split("---conf---")[1] || "";
+                const deny = Number((/deny\s*=\s*(\d+)/.exec(conf) || [])[1] ?? 3);
+                const unlock = Number((/unlock_time\s*=\s*(\d+)/.exec(conf) || [])[1] ?? 600);
+                const lines = (raw.split("---conf---")[0] || "").split("\n").filter(l => /\sV\s*$/.test(l));
+
+                if (lines.length < deny || unlock === 0) {
                     root.accountLocked = false;
                     root.lockUntil = "";
                     return;
                 }
                 const stamp = lines[lines.length - 1].slice(0, 19);
-                const t = new Date(stamp.replace(" ", "T")).getTime() + root.faillockTimeoutMs;
+                const t = new Date(stamp.replace(" ", "T")).getTime() + unlock * 1000;
                 root.accountLocked = Date.now() < t;
                 const d = new Date(t);
                 root.lockUntil = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -118,27 +165,35 @@ Scope {
     Process {
         id: probe
 
-        // fprintd is optional: without it the dialog asks for the password only
-        command: ["bash", "-c", "command -v fprintd-list >/dev/null 2>&1 && fprintd-list \"$USER\" 2>&1 || true"]
+        // fprintd is optional, and the fingerprint path only exists when the polkit PAM
+        // stack actually consults pam_fprintd; the raw output is logged once for diagnosis.
+        command: ["bash", "-c", "command -v fprintd-list >/dev/null 2>&1 && fprintd-list \"$USER\" 2>&1 || true; echo '---pam---'; grep -q pam_fprintd /etc/pam.d/polkit-1 2>/dev/null && echo pam=yes || echo pam=no"]
 
         stdout: StdioCollector {
             onStreamFinished: {
                 const t = text || "";
+                const pam = /pam=yes/.test(t);
                 const m = /found (\d+) devices/.exec(t);
                 const devices = m ? parseInt(m[1], 10) : 0;
                 const prints = /^\s+- #\d+:/m.test(t);
-                root.fingerprintAvailable = devices > 0 && prints;
+                root.fingerprintAvailable = pam && devices > 0 && prints;
                 root.probeKnown = true;
+                if (!root.probeLogged) {
+                    root.probeLogged = true;
+                    console.log("polkit-agent: fingerprint probe:", JSON.stringify(t.trim()));
+                }
             }
         }
     }
 
     function onAuthError(): void {
-        if (!root.showField)
-            return;
         root.authError = true;
-        input.text = "";
-        shakeAnim.restart();
+        // polkitd sends no supplementary text for a bad password here; the title reads
+        // authError for the same 1.6 s the border stays red.
+        if (root.showField) {
+            input.text = "";
+            shakeAnim.restart();
+        }
         errorClear.restart();
     }
 
@@ -176,8 +231,21 @@ Scope {
         target: root.flow
 
         function onIsResponseRequiredChanged() {
-            if (root.pamWantsResponse)
+            if (root.pamWantsResponse) {
+                root.prompted = true;
                 input.forceActiveFocus();
+            }
+        }
+
+        // pam_faillock tells the remaining lock time itself; trust it over our own estimate.
+        function onSupplementaryMessageChanged() {
+            const msg = root.flow?.supplementaryMessage ?? "";
+            const m = /(\d+)\s+minutes?\s+left\s+to\s+unlock/i.exec(msg);
+            if (m) {
+                const d = new Date(Date.now() + Number(m[1]) * 60000);
+                root.lockUntil = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+                root.accountLocked = true;
+            }
         }
 
         function onSupplementaryIsErrorChanged() {
@@ -185,9 +253,9 @@ Scope {
                 root.onAuthError();
         }
 
-        function onFailedChanged() {
-            if (root.flow?.failed)
-                root.onAuthError();
+        // Quickshell sets failed once per dialog, so every retry needs its own signal.
+        function onAuthenticationFailed() {
+            root.onAuthError();
         }
     }
 
@@ -303,12 +371,12 @@ Scope {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     text: {
-                        if (root.passwordRequested)
-                            return root.pamText2(root.flow?.inputPrompt) || root.t("enterPassword");
-                        if (root.pamWantsResponse)
-                            return root.t("enterPassword");
+                        if (root.authError)
+                            return root.t("wrongPassword");
                         if (root.waitingFinger)
                             return root.t("fpPrompt");
+                        if (root.showField || root.pamWantsResponse || root.prompted)
+                            return root.t("enterPassword");
                         return root.t("authRequired");
                     }
                     color: Colours.palette.m3onSurface
@@ -332,7 +400,7 @@ Scope {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     visible: root.accountLocked
-                    text: root.t("locked", root.lockUntil)
+                    text: root.noFingerprintPath ? root.t("lockedNoFingerprint", root.lockUntil) : root.t("locked", root.lockUntil)
                     color: Colours.palette.m3error
                     font: Tokens.font.body.small
                     wrapMode: Text.Wrap
@@ -348,7 +416,7 @@ Scope {
                     wrapMode: Text.Wrap
                 }
 
-                // ---- the pill: "Использовать пароль" -> password field ----
+                // ---- the pill: "Use password" -> password field ----
                 Rectangle {
                     id: pill
 
@@ -387,7 +455,7 @@ Scope {
                         anchors.rightMargin: 40
                         verticalAlignment: TextInput.AlignVCenter
                         visible: root.showField
-                        echoMode: TextInput.Password
+                        echoMode: root.flow?.responseVisible ? TextInput.Normal : TextInput.Password
                         passwordCharacter: "•"
                         color: Colours.palette.m3onSurface
                         selectionColor: Colours.palette.m3primary
@@ -396,6 +464,10 @@ Scope {
                         focus: root.showField
                         onAccepted: root.submitPassword()
                         onVisibleChanged: if (visible) forceActiveFocus()
+                        Keys.onTabPressed: event => {
+                            cancelButton.forceActiveFocus();
+                            event.accepted = true;
+                        }
                     }
 
                     Text {
@@ -438,12 +510,14 @@ Scope {
 
                 // ---- destructive cancel, full width under the pill ----
                 ButtonBase {
+                    id: cancelButton
+
                     Layout.fillWidth: true
                     fillWidth: true
                     implicitWidth: 200
                     implicitHeight: cancelLabel.implicitHeight + 12 * 2
-                    inactiveColour: Qt.darker(Colours.palette.m3error, 2.4)
-                    inactiveOnColour: Colours.palette.m3onError
+                    inactiveColour: Qt.darker(Colours.palette.m3errorContainer, 1.6)
+                    inactiveOnColour: Colours.palette.m3onErrorContainer
                     activeColour: Colours.palette.m3error
                     activeOnColour: Colours.palette.m3onError
                     onClicked: root.flow?.cancelAuthenticationRequest()
@@ -453,7 +527,7 @@ Scope {
 
                         anchors.centerIn: parent
                         text: root.t("cancel")
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.m3onErrorContainer
                         font: Tokens.font.label.large
                     }
                 }

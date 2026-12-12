@@ -5,6 +5,28 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] — 2026-12-12
+
+### Fixed
+
+- A failed registration is no longer silent: the plugin raises a notification when another polkit
+  agent owns the session, and the READMEs explain that `plasma-polkit-agent.service` must be stopped
+  and masked, not just disabled in autostart.
+- Every wrong password shakes the field and flashes the red border again; the handler moved from
+  `failedChanged` (fires once per dialog) to `authenticationFailed`.
+- The header shows “Wrong password” for the same 1.6 s and no longer flickers back to the generic
+  title between PAM turns.
+- The locked notice stops suggesting a fingerprint when there is no fingerprint path, and the password
+  field stays reachable when the PAM stack has no `pam_fprintd`.
+- The fingerprint path is offered only when `/etc/pam.d/polkit-1` actually consults `pam_fprintd`.
+- A lockout is claimed only once the valid faillock entries reach `deny`; `unlock_time` is read from
+  `faillock.conf`, and the remaining time from faillock's own message wins.
+- `echoMode` follows `responseVisible`, so prompts that expect visible input are not masked.
+- Cancel uses the error container colours (readable label) and is reachable with Tab; the probe logs
+  its raw output once.
+
+[1.0.2]: https://github.com/dev-eber/caelestia-polkit-agent/releases/tag/v1.0.2
+
 ## [1.0.1] — 2026-12-12
 
 ### Fixed
