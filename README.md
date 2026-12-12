@@ -33,9 +33,8 @@ Enter отправляет, стрелка в поле тоже.
 
 **Компактность.** Карточка 340 px, центрируется на активном мониторе (KWin).
 
-**Локализация.** Строки берутся из словаря в `main.qml` и выбираются по языку Całestia
-(`GlobalConfig.general.language`), а при `system` — по `LC_ALL`/`LANG`. Сейчас есть **ru**, **uk** и
-**en**; для остальных локалей используется английский.
+**Локализация.** Язык определяется системной локалью: `LC_ALL` → `LC_MESSAGES` → `LANG` → `Qt.locale()`.
+Есть **ru**, **uk** и **en**; для всех остальных языков интерфейс показывается на английском.
 
 
 ## Скриншоты
@@ -121,8 +120,7 @@ Compact 340 px card, Material You tokens, pulsing fingerprint prompt, pill butto
 password field, shake + red outline on a wrong password, and a faillock notice that hides the password
 path while the account is locked. Requires Quickshell ≥ 0.3; drop it into
 `~/.config/caelestia/plugins/polkit-agent`, disable `polkit-kde-authentication-agent-1`, restart the
-shell. Strings are localised (ru/uk/en) with English as the fallback; the language follows
-Całestia's language setting or the system locale.
+shell. Strings follow the system locale (ru/uk/en, English fallback).
 
 ## Лицензия / License
 

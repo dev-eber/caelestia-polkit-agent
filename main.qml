@@ -25,12 +25,12 @@ Scope {
     id: root
 
     // ---- i18n ----
-    // Strings live in a plain dictionary so the plugin stays self-contained: the shell's
-    // Qt translator singleton is bound by shell.qml and overriding it would fight that binding.
+    // Strings live in a plain dictionary so the plugin stays self-contained; the language
+    // follows the system locale and unknown languages fall back to English.
     readonly property string lang: {
-        const pref = `${GlobalConfig?.general?.language ?? "system"}`.toLowerCase();
+        // system locale only: LC_ALL > LC_MESSAGES > LANG > Qt; unknown languages fall back to English
         const sys = `${Quickshell.env("LC_ALL") || Quickshell.env("LC_MESSAGES") || Quickshell.env("LANG") || Qt.locale().name || "en"}`.toLowerCase();
-        const code = (pref !== "system" && pref.length >= 2 ? pref : sys).slice(0, 2);
+        const code = sys.slice(0, 2);
         return root.strings[code] !== undefined ? code : "en";
     }
 
