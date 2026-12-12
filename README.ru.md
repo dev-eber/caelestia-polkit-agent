@@ -9,8 +9,8 @@
 Заменяет штатный `polkit-kde-authentication-agent-1`.
 
 <p align="center">
-  <img src="docs/screenshots/fingerprint.png" width="440" alt="Ожидание отпечатка">
-  <img src="docs/screenshots/password.png" width="440" alt="Ввод пароля">
+  <img src="docs/screenshots/ru/fingerprint.png" width="440" alt="Ожидание отпечатка">
+  <img src="docs/screenshots/ru/password.png" width="440" alt="Ввод пароля">
 </p>
 
 ## Возможности
@@ -33,10 +33,10 @@
 
 | Состояние | Что показано |
 |---|---|
-| <img src="docs/screenshots/fingerprint.png" width="360"> | Ожидание отпечатка: заголовок, текст запроса, «Использовать пароль», «Отмена» |
-| <img src="docs/screenshots/password.png" width="360"> | Ввод пароля: поле с фокусом и подсказкой |
-| <img src="docs/screenshots/error.png" width="360"> | Неверный пароль: красная рамка и тряска |
-| <img src="docs/screenshots/locked.png" width="360"> | Аккаунт заблокирован: предупреждение, ввод пароля скрыт |
+| <img src="docs/screenshots/ru/fingerprint.png" width="360"> | Ожидание отпечатка: заголовок, текст запроса, «Использовать пароль», «Отмена» |
+| <img src="docs/screenshots/ru/password.png" width="360"> | Ввод пароля: поле с фокусом и подсказкой |
+| <img src="docs/screenshots/ru/error.png" width="360"> | Неверный пароль: красная рамка и тряска |
+| <img src="docs/screenshots/ru/locked.png" width="360"> | Аккаунт заблокирован: предупреждение, ввод пароля скрыт |
 
 ## Требования
 
@@ -127,7 +127,7 @@ caelestia-polkit-agent/
 ├── main.qml                 # диалог (Scope + StyledWindow)
 ├── i18n.js                  # 52 языка, выбор по системной локали
 ├── metadata.json            # манифест плагина Całestia
-├── docs/screenshots/*.png   # скриншоты
+├── docs/screenshots/<lang>/*.png  # скриншоты
 ├── README.md                # английский (по умолчанию)
 ├── README.ru.md             # русский
 ├── README.zh.md             # китайский

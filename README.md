@@ -9,8 +9,8 @@ typography and animations.
 Replaces the stock `polkit-kde-authentication-agent-1`.
 
 <p align="center">
-  <img src="docs/screenshots/fingerprint.png" width="440" alt="Waiting for fingerprint">
-  <img src="docs/screenshots/password.png" width="440" alt="Password entry">
+  <img src="docs/screenshots/en/fingerprint.png" width="440" alt="Waiting for fingerprint">
+  <img src="docs/screenshots/en/password.png" width="440" alt="Password entry">
 </p>
 
 ## Features
@@ -34,10 +34,10 @@ Replaces the stock `polkit-kde-authentication-agent-1`.
 
 | State | What it shows |
 |---|---|
-| <img src="docs/screenshots/fingerprint.png" width="360"> | Waiting for the fingerprint: title, request text, “Use password”, “Cancel” |
-| <img src="docs/screenshots/password.png" width="360"> | Password entry: focused field with a placeholder |
-| <img src="docs/screenshots/error.png" width="360"> | Wrong password: red outline and shake |
-| <img src="docs/screenshots/locked.png" width="360"> | Locked account: warning, password entry hidden |
+| <img src="docs/screenshots/en/fingerprint.png" width="360"> | Waiting for the fingerprint: title, request text, “Use password”, “Cancel” |
+| <img src="docs/screenshots/en/password.png" width="360"> | Password entry: focused field with a placeholder |
+| <img src="docs/screenshots/en/error.png" width="360"> | Wrong password: red outline and shake |
+| <img src="docs/screenshots/en/locked.png" width="360"> | Locked account: warning, password entry hidden |
 
 ## Requirements
 
@@ -114,7 +114,7 @@ caelestia-polkit-agent/
 ├── main.qml                 # the dialog (Scope + StyledWindow)
 ├── i18n.js                  # 52 languages, selected by system locale
 ├── metadata.json            # Całestia plugin manifest
-├── docs/screenshots/*.png   # screenshots
+├── docs/screenshots/<lang>/*.png  # screenshots
 ├── README.md                # English (default)
 ├── README.ru.md             # Russian
 ├── README.zh.md             # Chinese

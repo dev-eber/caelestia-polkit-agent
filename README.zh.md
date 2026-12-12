@@ -8,8 +8,8 @@
 用于替代系统自带的 `polkit-kde-authentication-agent-1`。
 
 <p align="center">
-  <img src="docs/screenshots/fingerprint.png" width="440" alt="等待指纹">
-  <img src="docs/screenshots/password.png" width="440" alt="输入密码">
+  <img src="docs/screenshots/zh/fingerprint.png" width="440" alt="等待指纹">
+  <img src="docs/screenshots/zh/password.png" width="440" alt="输入密码">
 </p>
 
 ## 功能
@@ -28,10 +28,10 @@
 
 | 状态 | 说明 |
 |---|---|
-| <img src="docs/screenshots/fingerprint.png" width="360"> | 等待指纹：标题、请求文本、“使用密码”、“取消” |
-| <img src="docs/screenshots/password.png" width="360"> | 输入密码：带占位符的聚焦输入框 |
-| <img src="docs/screenshots/error.png" width="360"> | 密码错误：红色边框并抖动 |
-| <img src="docs/screenshots/locked.png" width="360"> | 账户已锁定：显示警告，隐藏密码输入 |
+| <img src="docs/screenshots/zh/fingerprint.png" width="360"> | 等待指纹：标题、请求文本、“使用密码”、“取消” |
+| <img src="docs/screenshots/zh/password.png" width="360"> | 输入密码：带占位符的聚焦输入框 |
+| <img src="docs/screenshots/zh/error.png" width="360"> | 密码错误：红色边框并抖动 |
+| <img src="docs/screenshots/zh/locked.png" width="360"> | 账户已锁定：显示警告，隐藏密码输入 |
 
 ## 依赖
 
@@ -106,7 +106,7 @@ caelestia-polkit-agent/
 ├── main.qml                 # 对话框（Scope + StyledWindow）
 ├── i18n.js                  # 52 种语言，按系统区域设置选择
 ├── metadata.json            # Całestia 插件清单
-├── docs/screenshots/*.png   # 截图
+├── docs/screenshots/<lang>/*.png  # 截图
 ├── README.md                # 英语（默认）
 ├── README.ru.md             # 俄语
 ├── README.zh.md             # 中文

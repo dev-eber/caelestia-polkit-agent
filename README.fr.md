@@ -9,8 +9,8 @@ la typographie et les animations du shell.
 Remplace l'agent standard `polkit-kde-authentication-agent-1`.
 
 <p align="center">
-  <img src="docs/screenshots/fingerprint.png" width="440" alt="Attente de l'empreinte">
-  <img src="docs/screenshots/password.png" width="440" alt="Saisie du mot de passe">
+  <img src="docs/screenshots/fr/fingerprint.png" width="440" alt="Attente de l'empreinte">
+  <img src="docs/screenshots/fr/password.png" width="440" alt="Saisie du mot de passe">
 </p>
 
 ## Fonctionnalités
@@ -35,10 +35,10 @@ Remplace l'agent standard `polkit-kde-authentication-agent-1`.
 
 | État | Contenu |
 |---|---|
-| <img src="docs/screenshots/fingerprint.png" width="360"> | Attente de l'empreinte : titre, texte de la requête, « Utiliser le mot de passe », « Annuler » |
-| <img src="docs/screenshots/password.png" width="360"> | Saisie du mot de passe : champ focalisé avec un texte indicatif |
-| <img src="docs/screenshots/error.png" width="360"> | Mot de passe incorrect : contour rouge et secousse |
-| <img src="docs/screenshots/locked.png" width="360"> | Compte verrouillé : avertissement, saisie masquée |
+| <img src="docs/screenshots/fr/fingerprint.png" width="360"> | Attente de l'empreinte : titre, texte de la requête, « Utiliser le mot de passe », « Annuler » |
+| <img src="docs/screenshots/fr/password.png" width="360"> | Saisie du mot de passe : champ focalisé avec un texte indicatif |
+| <img src="docs/screenshots/fr/error.png" width="360"> | Mot de passe incorrect : contour rouge et secousse |
+| <img src="docs/screenshots/fr/locked.png" width="360"> | Compte verrouillé : avertissement, saisie masquée |
 
 ## Prérequis
 
@@ -115,7 +115,7 @@ caelestia-polkit-agent/
 ├── main.qml                 # la boîte de dialogue (Scope + StyledWindow)
 ├── i18n.js                  # 52 langues, choisies selon la locale système
 ├── metadata.json            # manifeste du plugin Całestia
-├── docs/screenshots/*.png   # captures d'écran
+├── docs/screenshots/<lang>/*.png  # captures d'écran
 ├── README.md                # anglais (par défaut)
 ├── README.ru.md             # russe
 ├── README.zh.md             # chinois
