@@ -85,6 +85,8 @@ password    include     system-auth
 session     include     system-auth
 ```
 
+> Si fprintd n'est pas installé, supprimez la ligne `pam_fprintd` — la boîte n'utilisera que le mot de passe.
+
 `timeout` correspond au temps d'attente d'un doigt avant que PAM ne passe au mot de passe.
 
 ## Localisation

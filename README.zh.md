@@ -77,6 +77,8 @@ password    include     system-auth
 session     include     system-auth
 ```
 
+> 如果未安装 fprintd，请删除 `pam_fprintd` 行——对话框将只使用密码。
+
 `timeout` 是等待手指多久后回退到密码。
 
 ## 多语言

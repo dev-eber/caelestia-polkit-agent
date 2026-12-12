@@ -84,6 +84,8 @@ password    include     system-auth
 session     include     system-auth
 ```
 
+> If fprintd is not installed, drop the `pam_fprintd` line — the dialog will use the password only.
+
 `timeout` is how long to wait for a finger before PAM falls back to the password.
 
 ## Localisation

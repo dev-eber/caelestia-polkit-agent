@@ -83,6 +83,8 @@ password    include     system-auth
 session     include     system-auth
 ```
 
+> Если fprintd не установлен, уберите строку с `pam_fprintd` — диалог будет использовать только пароль.
+
 `timeout` — сколько секунд ждать палец, прежде чем PAM перейдёт на пароль.
 
 ## Локализация
