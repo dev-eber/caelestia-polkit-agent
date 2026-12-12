@@ -26,7 +26,8 @@ Remplace l'agent standard `polkit-kde-authentication-agent-1`.
   celui-ci serait de toute façon refusé, tandis que l'empreinte est vérifiée avant faillock et fonctionne
   toujours.
 - **Pas de capteur / pas d'empreintes.** Le plugin interroge `fprintd-list` et affiche directement le champ
-  de mot de passe lorsque l'empreinte est indisponible.
+  de mot de passe lorsque l'empreinte est indisponible. **fprintd est facultatif :** sans lui, la boîte ne
+  demande que le mot de passe.
 - **Localisation.** 52 langues, choisies selon la locale du système ; l'anglais sert de repli.
 - **Compact.** Carte de 340 px, centrée sur l'écran actif (KWin).
 
@@ -46,7 +47,7 @@ Remplace l'agent standard `polkit-kde-authentication-agent-1`.
 | Quickshell | ≥ 0.3 (module `Quickshell.Services.Polkit`) |
 | Całestia shell | actuelle |
 | polkit | — |
-| fprintd | pour l'empreinte |
+| fprintd | facultatif — empreinte uniquement |
 
 ## Installation
 

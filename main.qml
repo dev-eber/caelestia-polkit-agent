@@ -113,7 +113,8 @@ Scope {
     Process {
         id: probe
 
-        command: ["bash", "-c", "fprintd-list \"$USER\" 2>&1 || true"]
+        // fprintd is optional: without it the dialog asks for the password only
+        command: ["bash", "-c", "command -v fprintd-list >/dev/null 2>&1 && fprintd-list \"$USER\" 2>&1 || true"]
 
         stdout: StdioCollector {
             onStreamFinished: {

@@ -25,7 +25,8 @@ Replaces the stock `polkit-kde-authentication-agent-1`.
   “Account locked until HH:MM — use your fingerprint” and hides the password affordances: the password
   would be rejected anyway, while the fingerprint is checked before faillock and still works.
 - **No sensor / no enrolled prints.** The plugin probes `fprintd-list` and opens the password field right
-  away when fingerprint authentication is unavailable.
+  away when fingerprint authentication is unavailable. **fprintd itself is optional:** without it the dialog
+  asks for the password only.
 - **Localisation.** 52 languages, selected from the system locale; English is the fallback.
 - **Compact.** A 340 px card centred on the active monitor (KWin).
 
@@ -45,7 +46,7 @@ Replaces the stock `polkit-kde-authentication-agent-1`.
 | Quickshell | ≥ 0.3 (`Quickshell.Services.Polkit` module) |
 | Całestia shell | current |
 | polkit | — |
-| fprintd | for the fingerprint |
+| fprintd | optional — fingerprint only |
 
 ## Install
 
