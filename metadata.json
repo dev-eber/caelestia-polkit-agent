@@ -1,0 +1,7 @@
+{
+  "id": "polkit-agent",
+  "name": "Polkit Agent",
+  "type": "quickshell",
+  "ui": "main.qml",
+  "description": "Диалог аутентификации polkit в стиле Caelestia (пароль и отпечаток через PAM)"
+}
