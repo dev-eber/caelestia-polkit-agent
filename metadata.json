@@ -9,7 +9,7 @@
     "name": "dev-eber",
     "url": "https://github.com/dev-eber"
   },
-  "description": "Диалог аутентификации polkit в стиле Caelestia: отпечаток пальца и пароль, компактная карточка, уведомление о блокировке faillock",
+  "description": "Диалог аутентификации polkit и sudo-askpass в стиле Caelestia: отпечаток пальца и пароль, компактная карточка, уведомление о блокировке faillock",
   "shell-compat": {
     "min": "2.8.0"
   }

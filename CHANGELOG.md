@@ -5,6 +5,24 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-12-13
+
+### Added
+
+- `sudo -A` prompts are shown by the same card. `askpass.py` forwards the prompt to the running
+  shell over a private socket in `XDG_RUNTIME_DIR`, returns the typed password to sudo, and falls
+  back to kdialog or zenity when the shell or the plugin is not available, so privilege escalation
+  keeps working during a shell restart.
+- The card handles one prompt at a time, rejects a concurrent request, closes itself after two
+  minutes, and drops the prompt when the helper disappears. Esc and Cancel reject the request.
+- While a PAM stack outside polkit waits for a fingerprint (sudo, su, any app using fprintd), the
+  same pulsing fingerprint card appears. It closes on a match, a mismatch or after 30 s and never
+  takes keyboard focus; the password card stays the fallback when the fingerprint times out.
+- The fingerprint card names the waiting sudo command and offers Cancel, which interrupts the
+  pending sudo request before the command starts.
+
+[1.1.0]: https://github.com/dev-eber/caelestia-polkit-agent/releases/tag/v1.1.0
+
 ## [1.0.4] — 2026-12-12
 
 ### Fixed

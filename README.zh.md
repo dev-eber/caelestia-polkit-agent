@@ -21,6 +21,7 @@
   并隐藏密码输入：此时密码必然被拒绝，而指纹在 faillock 之前校验，仍然有效。
 - **无传感器 / 无指纹。** 插件会检查 `fprintd-list`，若指纹不可用则直接显示密码输入框。
   **fprintd 为可选组件：** 未安装时对话框只要求输入密码。
+- **Sudo。** 同一张卡片通过 `askpass.py` 响应 `sudo -A` 的密码请求（见下文）。
 - **多语言。** 52 种语言，根据系统区域设置自动选择；英语为后备。
 - **紧凑。** 340 px 卡片，居中显示在当前活动的显示器上（KWin）。
 
@@ -41,6 +42,7 @@
 | Całestia shell | 最新版 |
 | polkit | — |
 | fprintd | 可选 — 仅用于指纹 |
+| glib2（`gdbus`） | 可选 — sudo 的指纹卡片 |
 
 ## 安装
 
@@ -83,6 +85,23 @@ session     include     system-auth
 
 `timeout` 是等待手指多久后回退到密码。
 
+## Sudo（askpass）
+
+`sudo -A` 的密码由同一张卡片询问。将 `SUDO_ASKPASS` 指向 `askpass.py`：
+
+```bash
+SUDO_ASKPASS=~/.config/caelestia/plugins/polkit-agent/askpass.py sudo -A apt upgrade
+```
+
+该助手通过 `XDG_RUNTIME_DIR` 中的私有套接字请求正在运行的 shell，并把密码打印回 sudo。如果 shell
+或插件未运行，则回退到 kdialog 或 zenity，因此在 shell 重启期间或登录前 sudo 仍可使用。同一时间只
+显示一个请求；按 Esc 或「取消」会拒绝它（sudo 会像密码错误一样失败）。
+
+`sudo` 的指纹由 PAM 校验：如果 `/etc/pam.d/sudo` 使用 `pam_fprintd`（启用指纹的系统的默认配置），
+sudo 会先等待手指，之后才询问密码。插件监听系统总线上的 fprintd 校验，并显示与 polkit 相同的脉冲
+指纹卡片，但不会抢占键盘焦点。它在匹配、不匹配或 30 秒后关闭；PAM 指纹步骤放弃后会出现密码卡片。
+卡片会显示正在等待确认的 sudo 命令，并提供「取消」按钮；取消会在命令启动前中断待处理的 sudo 请求。
+
 ## 多语言
 
 语言跟随系统区域设置：`LC_ALL` → `LC_MESSAGES` → `LANG` → `Qt.locale()`，并区分地区
@@ -106,6 +125,8 @@ PAM 是顺序执行的：`pam_fprintd` 会占用会话，因此在 PAM 请求密
 ```
 caelestia-polkit-agent/
 ├── main.qml                 # 对话框（Scope + StyledWindow）
+├── askpass.py               # 将 `sudo -A` 请求转给对话框的助手
+├── FingerprintPulse.qml     # 两张卡片共用的脉冲指纹
 ├── i18n.js                  # 52 种语言，按系统区域设置选择
 ├── metadata.json            # Całestia 插件清单
 ├── docs/screenshots/<lang>/*.png  # 截图

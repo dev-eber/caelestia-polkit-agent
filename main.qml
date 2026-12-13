@@ -56,10 +56,34 @@ Scope {
     // Probed and unavailable: no sensor, or a sensor without enrolled prints.
     readonly property bool noFingerprintPath: root.probeKnown && !root.fingerprintAvailable
 
+    // ---- sudo askpass ----
+    // `sudo -A` runs a helper which asks this shell over a private Unix socket, so the
+    // same card that handles polkit also asks for a sudo password. The helper lives
+    // next to this file; see askpass.py.
+    property var askpassSocket: null
+    property string askpassPrompt: ""
+    readonly property bool askpassActive: root.askpassSocket !== null
+    readonly property bool modal: root.active || root.askpassActive
+
+    // A PAM stack outside polkit (sudo, su, any app using fprintd) is waiting for a
+    // finger. fprintd reports the verification on the system bus; this window mirrors
+    // the polkit fingerprint state so every prompt looks the same.
+    property bool externalFinger: false
+    property bool fingerWatchEnabled: false
+    // The sudo process the fingerprint is checking, and its command line: the
+    // standalone card shows what is being authorised and can abort it.
+    property int fingerSudoPid: 0
+    property string fingerRequest: ""
+
+    readonly property string askpassPath: {
+        const runtime = Quickshell.env("XDG_RUNTIME_DIR");
+        return runtime ? `${runtime}/caelestia-polkit-agent-askpass.sock` : "";
+    }
+
     // The password field is derived, never stored, so it cannot go stale between dialogs.
-    readonly property bool showField: (root.noFingerprintPath || !root.accountLocked)
-        && (root.passwordRequested || root.pamWantsResponse || root.noFingerprintPath)
-    readonly property bool waitingFinger: root.probeKnown && root.fingerprintAvailable
+    readonly property bool showField: root.askpassActive || ((root.noFingerprintPath || !root.accountLocked)
+        && (root.passwordRequested || root.pamWantsResponse || root.noFingerprintPath))
+    readonly property bool waitingFinger: !root.askpassActive && root.probeKnown && root.fingerprintAvailable
         && !root.showField && /finger|fingerprint|палец/i.test(root.pamText)
 
     // PAM asked for a response at least once: keep the header from dropping back to the
@@ -76,6 +100,9 @@ Scope {
         if (root.active) {
             root.authError = false;
             root.prompted = false;
+            root.externalFinger = false;
+            root.fingerSudoPid = 0;
+            root.fingerRequest = "";
             root.refreshLock();
         } else {
             root.passwordRequested = false;
@@ -233,6 +260,10 @@ Scope {
     }
 
     function submitPassword(): void {
+        if (root.askpassActive) {
+            root.answerAskpass();
+            return;
+        }
         if (!root.flow || input.text.length === 0)
             return;
         if (root.pamWantsResponse) {
@@ -242,6 +273,105 @@ Scope {
             // PAM still waits for the fingerprint: keep the text visible in the field
             // and let the user submit it once PAM asks, instead of holding a copy.
             root.passwordRequested = true;
+        }
+    }
+
+    // ---- askpass ----------------------------------------------------------
+    // The helper sends one JSON line: {"prompt": "..."}. The password goes back in
+    // another JSON line, so quotes and non-ASCII passwords survive the exchange.
+    function acceptAskpassRequest(socket, line: string): void {
+        let prompt = "";
+        try {
+            const payload = JSON.parse(line);
+            prompt = String(payload?.prompt ?? "");
+        } catch (e) {
+            socket.connected = false;
+            return;
+        }
+        // sudo asks one question at a time; a second request is refused instead of
+        // replacing the prompt the user is already answering.
+        if (root.askpassActive) {
+            socket.connected = false;
+            return;
+        }
+        root.askpassSocket = socket;
+        root.askpassPrompt = prompt.trim();
+        root.authError = false;
+        root.externalFinger = false;
+        root.fingerSudoPid = 0;
+        root.fingerRequest = "";
+        fingerTimeout.stop();
+        input.text = "";
+        askpassTimeout.restart();
+        Qt.callLater(() => input.forceActiveFocus());
+        console.log("polkit-agent: askpass request");
+    }
+
+    function finishAskpass(payload: var): void {
+        const socket = root.askpassSocket;
+        if (!socket)
+            return;
+        root.askpassSocket = null;
+        root.askpassPrompt = "";
+        input.text = "";
+        askpassTimeout.stop();
+        if (payload !== null && socket.connected) {
+            socket.write(JSON.stringify(payload) + "\n");
+            socket.flush();
+        }
+        socket.connected = false;
+    }
+
+    function answerAskpass(): void {
+        if (input.text.length === 0)
+            return;
+        root.finishAskpass({ password: input.text });
+    }
+
+    function cancelAskpass(): void {
+        root.finishAskpass({ cancelled: true });
+    }
+
+    // The helper died before answering, so there is nothing left to reply to.
+    function dropAskpass(): void {
+        root.askpassSocket = null;
+        root.askpassPrompt = "";
+        input.text = "";
+        askpassTimeout.stop();
+    }
+
+    // fprintd emits these on the system bus while pam_fprintd waits for a finger.
+    // The modal card draws its own fingerprint state, so it takes precedence.
+    function observeFprint(line: string): void {
+        if (root.modal)
+            return;
+        if (/VerifyFingerSelected|finger-needed': <true>/.test(line)) {
+            root.externalFinger = true;
+            fingerTimeout.restart();
+            // Refresh the pending command: the sudo process is already waiting when
+            // fprintd starts verifying.
+            sudoProbe.running = true;
+            return;
+        }
+        if (/VerifyStatus \('(?:verify-match|verify-no-match|verify-disconnected|verify-unknown-error)'/.test(line)) {
+            root.externalFinger = false;
+            root.fingerSudoPid = 0;
+            root.fingerRequest = "";
+            fingerTimeout.stop();
+        }
+    }
+
+    // Cancel means "abort the sudo request": the command has not run yet, so
+    // interrupting sudo is the same as Ctrl+C at its password prompt.
+    function cancelExternalAuth(): void {
+        const pid = root.fingerSudoPid;
+        root.externalFinger = false;
+        root.fingerSudoPid = 0;
+        root.fingerRequest = "";
+        fingerTimeout.stop();
+        if (pid > 0) {
+            sudoCancel.command = ["kill", "-INT", String(pid)];
+            sudoCancel.running = true;
         }
     }
 
@@ -284,6 +414,89 @@ Scope {
         onTriggered: root.authError = false
     }
 
+    Timer {
+        id: askpassTimeout
+        interval: 120000
+        onTriggered: root.cancelAskpass()
+    }
+
+    // The indicator never stays on screen after fprintd stops reporting.
+    Timer {
+        id: fingerTimeout
+        interval: 30000
+        onTriggered: {
+            root.externalFinger = false;
+            root.fingerSudoPid = 0;
+            root.fingerRequest = "";
+        }
+    }
+
+    Process {
+        id: gdbusProbe
+
+        command: ["bash", "-c", "command -v gdbus >/dev/null 2>&1 && echo yes || echo no"]
+        running: true
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const yes = /yes/.test(text);
+                root.fingerWatchEnabled = yes;
+                if (!yes)
+                    console.log("polkit-agent: gdbus not found, fingerprint window disabled");
+            }
+        }
+    }
+
+    // gdbus subscribes to fprintd's signals without monitor privileges; split lines
+    // are cheap and the process is restarted if the bus connection drops.
+    Process {
+        id: fprintWatch
+
+        command: ["gdbus", "monitor", "--system", "--dest", "net.reactivated.Fprint"]
+        running: root.fingerWatchEnabled
+
+        stdout: SplitParser {
+            onRead: line => root.observeFprint(line)
+        }
+
+        onExited: fprintRestart.restart()
+    }
+
+    Timer {
+        id: fprintRestart
+        interval: 5000
+        onTriggered: if (root.fingerWatchEnabled) fprintWatch.running = true
+    }
+
+    // The newest sudo process of this user is the one PAM is asking about; `-ww`
+    // keeps long commands from being cut off in the card. pgrep matches on the
+    // real UID because the setuid sudo process runs with effective UID 0.
+    Process {
+        id: sudoProbe
+
+        command: ["bash", "-c", "pid=$(pgrep -U \"$(id -u)\" -x sudo | tail -n 1); [ -n \"$pid\" ] && printf '%s %s\\n' \"$pid\" \"$(ps -ww -o args= -p \"$pid\")\""]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const raw = (text || "").trim();
+                const match = /^(\d+)\s+(.*)$/.exec(raw);
+                if (!match) {
+                    root.fingerSudoPid = 0;
+                    root.fingerRequest = "";
+                    return;
+                }
+                root.fingerSudoPid = Number(match[1]);
+                root.fingerRequest = match[2];
+            }
+        }
+    }
+
+    Process {
+        id: sudoCancel
+
+        command: ["kill", "-INT", "0"]
+    }
+
     SequentialAnimation {
         id: shakeAnim
 
@@ -298,6 +511,28 @@ Scope {
         id: agent
     }
 
+    // sudo -A helper endpoint. Every connection carries one prompt; askpass.py is the
+    // only client and the socket lives in the private runtime directory.
+    SocketServer {
+        id: askpassServer
+
+        active: root.askpassPath.length > 0
+        path: root.askpassPath
+
+        handler: Socket {
+            id: askpassConnection
+
+            parser: SplitParser {
+                onRead: line => root.acceptAskpassRequest(askpassConnection, line)
+            }
+
+            onConnectedChanged: {
+                if (!connected && root.askpassSocket === askpassConnection)
+                    root.dropAskpass();
+            }
+        }
+    }
+
     StyledWindow {
         id: win
 
@@ -309,9 +544,9 @@ Scope {
         WlrLayershell.namespace: "polkit"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.keyboardFocus: root.active ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.modal ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        visible: root.active
+        visible: root.modal
         color: "transparent"
 
         anchors.top: true
@@ -344,52 +579,19 @@ Scope {
                 spacing: 10
 
                 // compact pulsing fingerprint
-                Item {
+                FingerprintPulse {
                     Layout.fillWidth: true
                     Layout.preferredHeight: root.waitingFinger ? 84 : 0
                     visible: root.waitingFinger
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 60
-                        height: 60
-                        radius: width / 2
-                        color: "transparent"
-                        border.width: 1.5
-                        border.color: Colours.palette.m3primary
-                        opacity: 0
-
-                        SequentialAnimation on scale {
-                            running: root.waitingFinger
-                            loops: Animation.Infinite
-                            NumberAnimation { from: 0.85; to: 1.5; duration: 1700; easing.type: Easing.OutCubic }
-                        }
-                        SequentialAnimation on opacity {
-                            running: root.waitingFinger
-                            loops: Animation.Infinite
-                            NumberAnimation { from: 0.5; to: 0; duration: 1700; easing.type: Easing.OutCubic }
-                        }
-                    }
-
-                    MaterialIcon {
-                        anchors.centerIn: parent
-                        text: "fingerprint"
-                        color: Colours.palette.m3primary
-                        fontStyle: Tokens.font.icon.large
-
-                        SequentialAnimation on scale {
-                            running: root.waitingFinger
-                            loops: Animation.Infinite
-                            NumberAnimation { from: 1; to: 1.08; duration: 850; easing.type: Easing.InOutSine }
-                            NumberAnimation { from: 1.08; to: 1; duration: 850; easing.type: Easing.InOutSine }
-                        }
-                    }
+                    active: root.waitingFinger
                 }
 
                 Text {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     text: {
+                        if (root.askpassActive)
+                            return root.t("enterPassword");
                         if (root.authError && !root.accountLocked)
                             return root.t("wrongPassword");
                         if (root.waitingFinger)
@@ -403,10 +605,21 @@ Scope {
                     wrapMode: Text.Wrap
                 }
 
+                // The prompt sudo itself would have printed in the terminal.
                 Text {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
-                    visible: text.length > 0
+                    visible: root.askpassActive && root.askpassPrompt.length > 0
+                    text: root.askpassPrompt
+                    color: Colours.palette.m3onSurfaceVariant
+                    font: Tokens.font.body.small
+                    wrapMode: Text.Wrap
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    visible: !root.askpassActive && text.length > 0
                     text: {
                         return root.flow?.message || "";
                     }
@@ -418,7 +631,7 @@ Scope {
                 Text {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
-                    visible: root.accountLocked
+                    visible: !root.askpassActive && root.accountLocked
                     text: root.lockUntil.length > 0
                         ? (root.noFingerprintPath ? root.t("lockedNoFingerprint", root.lockUntil) : root.t("locked", root.lockUntil))
                         : root.t("lockedPermanent")
@@ -430,7 +643,7 @@ Scope {
                 Text {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
-                    visible: !!root.flow?.supplementaryMessage && !root.waitingFinger
+                    visible: !root.askpassActive && !!root.flow?.supplementaryMessage && !root.waitingFinger
                         && !/finger|fingerprint|палец/i.test(root.flow?.supplementaryMessage ?? "")
                         && !/minutes? left to unlock/i.test(root.flow?.supplementaryMessage ?? "")
                     text: root.pamText2(root.flow?.supplementaryMessage)
@@ -543,7 +756,7 @@ Scope {
                     inactiveOnColour: Colours.palette.m3onErrorContainer
                     activeColour: Colours.palette.m3error
                     activeOnColour: Colours.palette.m3onError
-                    onClicked: root.flow?.cancelAuthenticationRequest()
+                    onClicked: root.askpassActive ? root.cancelAskpass() : root.flow?.cancelAuthenticationRequest()
 
                     Text {
                         id: cancelLabel
@@ -559,7 +772,105 @@ Scope {
 
         Shortcut {
             sequence: "Escape"
-            onActivated: root.flow?.cancelAuthenticationRequest()
+            onActivated: {
+                if (root.askpassActive)
+                    root.cancelAskpass();
+                else
+                    root.flow?.cancelAuthenticationRequest();
+            }
+        }
+    }
+
+    // Standalone fingerprint card for PAM stacks outside polkit (sudo, su, any app
+    // using fprintd): the verification is real, but there is no polkit conversation
+    // to describe it. The card mirrors the polkit fingerprint state; the password
+    // fallback still appears in the modal card set up above.
+    StyledWindow {
+        id: fingerWindow
+
+        screen: {
+            const name = Kwin.activeOutputName;
+            return Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0];
+        }
+        name: "polkit-agent-fingerprint"
+        WlrLayershell.namespace: "polkit"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+        visible: root.externalFinger && !root.modal
+        color: "transparent"
+
+        implicitWidth: 320
+        implicitHeight: fingerLayout.implicitHeight + 18 * 2
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Tokens.rounding.extraLarge
+            color: Colours.palette.m3surfaceContainerHigh
+            border.width: 1
+            border.color: Colours.palette.m3outlineVariant
+
+            ColumnLayout {
+                id: fingerLayout
+
+                anchors.fill: parent
+                anchors.margins: 18
+                spacing: 10
+
+                FingerprintPulse {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 84
+                    active: root.externalFinger
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.t("fpPrompt")
+                    color: Colours.palette.m3onSurface
+                    font: Tokens.font.title.small
+                    wrapMode: Text.Wrap
+                }
+
+                // What sudo is about to run; without it the prompt is a yes/no
+                // question with no subject.
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    visible: root.fingerRequest.length > 0
+                    text: root.fingerRequest
+                    color: Colours.palette.m3onSurfaceVariant
+                    font: Tokens.font.body.small
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
+                }
+
+                ButtonBase {
+                    id: fingerCancel
+
+                    Layout.fillWidth: true
+                    fillWidth: true
+                    visible: root.fingerSudoPid > 0
+                    implicitWidth: 200
+                    implicitHeight: fingerCancelLabel.implicitHeight + 12 * 2
+                    inactiveColour: Qt.darker(Colours.palette.m3errorContainer, 1.6)
+                    inactiveOnColour: Colours.palette.m3onErrorContainer
+                    activeColour: Colours.palette.m3error
+                    activeOnColour: Colours.palette.m3onError
+                    onClicked: root.cancelExternalAuth()
+
+                    Text {
+                        id: fingerCancelLabel
+
+                        anchors.centerIn: parent
+                        text: root.t("cancel")
+                        color: fingerCancel.pressed ? Colours.palette.m3onError : Colours.palette.m3onErrorContainer
+                        font: Tokens.font.label.large
+                    }
+                }
+            }
         }
     }
 }

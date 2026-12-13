@@ -27,6 +27,7 @@ Replaces the stock `polkit-kde-authentication-agent-1`.
 - **No sensor / no enrolled prints.** The plugin probes `fprintd-list` and opens the password field right
   away when fingerprint authentication is unavailable. **fprintd itself is optional:** without it the dialog
   asks for the password only.
+- **Sudo.** The same card answers `sudo -A` prompts through `askpass.py` (see below).
 - **Localisation.** 52 languages, selected from the system locale; English is the fallback.
 - **Compact.** A 340 px card centred on the active monitor (KWin).
 
@@ -47,6 +48,7 @@ Replaces the stock `polkit-kde-authentication-agent-1`.
 | Całestia shell | current |
 | polkit | — |
 | fprintd | optional — fingerprint only |
+| glib2 (`gdbus`) | optional — fingerprint card for sudo |
 
 ## Install
 
@@ -92,6 +94,26 @@ session     include     system-auth
 
 `timeout` is how long to wait for a finger before PAM falls back to the password.
 
+## Sudo (askpass)
+
+`sudo -A` prompts are drawn with the same card. Point `SUDO_ASKPASS` at `askpass.py`:
+
+```bash
+SUDO_ASKPASS=~/.config/caelestia/plugins/polkit-agent/askpass.py sudo -A apt upgrade
+```
+
+The helper asks the running shell over a private socket in `XDG_RUNTIME_DIR` and prints the password back
+to sudo. If the shell or the plugin is not running, it falls back to kdialog or zenity, so sudo keeps
+working during a shell restart or before login. Only one prompt is shown at a time; Esc or Cancel rejects
+it (sudo then fails as if the password had been wrong).
+
+Fingerprint authentication for `sudo` comes from PAM: when `/etc/pam.d/sudo` consults `pam_fprintd` (the
+default on a fingerprint-enabled system), sudo waits for a finger before it asks for the password. The
+plugin observes the fprintd verification on the system bus and shows the same pulsing fingerprint card as
+polkit, without taking keyboard focus. It closes on a match, a mismatch or after 30 s; the password card
+appears when the PAM fingerprint step gives up. The card names the sudo command that is waiting and has a
+Cancel button; Cancel interrupts the pending sudo request before the command starts.
+
 ## Localisation
 
 The language follows the system locale: `LC_ALL` → `LC_MESSAGES` → `LANG` → `Qt.locale()`, including the
@@ -116,6 +138,8 @@ read-only `/var`), so neither a flag file nor a signal reaches it.
 ```
 caelestia-polkit-agent/
 ├── main.qml                 # the dialog (Scope + StyledWindow)
+├── askpass.py               # helper that routes `sudo -A` prompts to the dialog
+├── FingerprintPulse.qml     # pulsing fingerprint, shared by both cards
 ├── i18n.js                  # 52 languages, selected by system locale
 ├── metadata.json            # Całestia plugin manifest
 ├── CHANGELOG.md             # release history (Keep a Changelog)

@@ -28,6 +28,7 @@ Remplace l'agent standard `polkit-kde-authentication-agent-1`.
 - **Pas de capteur / pas d'empreintes.** Le plugin interroge `fprintd-list` et affiche directement le champ
   de mot de passe lorsque l'empreinte est indisponible. **fprintd est facultatif :** sans lui, la boîte ne
   demande que le mot de passe.
+- **Sudo.** La même carte répond aux demandes `sudo -A` via `askpass.py` (voir ci-dessous).
 - **Localisation.** 52 langues, choisies selon la locale du système ; l'anglais sert de repli.
 - **Compact.** Carte de 340 px, centrée sur l'écran actif (KWin).
 
@@ -48,6 +49,7 @@ Remplace l'agent standard `polkit-kde-authentication-agent-1`.
 | Całestia shell | actuelle |
 | polkit | — |
 | fprintd | facultatif — empreinte uniquement |
+| glib2 (`gdbus`) | facultatif — carte d'empreinte pour sudo |
 
 ## Installation
 
@@ -93,6 +95,26 @@ session     include     system-auth
 
 `timeout` correspond au temps d'attente d'un doigt avant que PAM ne passe au mot de passe.
 
+## Sudo (askpass)
+
+Les demandes de `sudo -A` s'affichent dans la même carte. Pointez `SUDO_ASKPASS` vers `askpass.py` :
+
+```bash
+SUDO_ASKPASS=~/.config/caelestia/plugins/polkit-agent/askpass.py sudo -A apt upgrade
+```
+
+L'assistant interroge le shell en cours via une socket privée dans `XDG_RUNTIME_DIR` et renvoie le mot de
+passe à sudo. Si le shell ou le plugin ne tourne pas, kdialog ou zenity prend le relais : sudo reste
+utilisable pendant un redémarrage du shell ou avant la connexion. Une seule demande est affichée à la
+fois ; Échap ou Annuler la rejette (sudo échoue comme après un mauvais mot de passe).
+
+L'empreinte pour `sudo` est vérifiée par PAM : si `/etc/pam.d/sudo` utilise `pam_fprintd` (la configuration
+habituelle d'un système avec capteur), sudo attend un doigt avant de demander le mot de passe. Le plugin
+observe la vérification fprintd sur le bus système et affiche la même carte d'empreinte pulsante que
+polkit, sans prendre le focus clavier. Elle se ferme sur une correspondance, une non-correspondance ou
+après 30 s ; la carte du mot de passe apparaît quand l'étape PAM abandonne. La carte affiche la commande
+sudo en attente et propose Annuler : Annuler interrompt la demande sudo avant le lancement de la commande.
+
 ## Localisation
 
 La langue suit la locale du système : `LC_ALL` → `LC_MESSAGES` → `LANG` → `Qt.locale()`, région comprise
@@ -117,6 +139,8 @@ de l'empreinte depuis le bouton est impossible : l'assistant polkit s'exécute e
 ```
 caelestia-polkit-agent/
 ├── main.qml                 # la boîte de dialogue (Scope + StyledWindow)
+├── askpass.py               # assistant qui route les demandes `sudo -A` vers la boîte de dialogue
+├── FingerprintPulse.qml     # empreinte pulsante partagée par les deux cartes
 ├── i18n.js                  # 52 langues, choisies selon la locale système
 ├── metadata.json            # manifeste du plugin Całestia
 ├── docs/screenshots/<lang>/*.png  # captures d'écran
