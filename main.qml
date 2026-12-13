@@ -70,6 +70,9 @@ Scope {
     // the polkit fingerprint state so every prompt looks the same.
     property bool externalFinger: false
     property bool fingerWatchEnabled: false
+    // The lock screen runs its own PAM/fprintd conversation; the card must not
+    // surface for it, nor outlive the unlock.
+    property bool sessionLocked: false
     // The sudo process the fingerprint is checking, and its command line: the
     // standalone card shows what is being authorised and can abort it.
     property int fingerSudoPid: 0
@@ -100,9 +103,7 @@ Scope {
         if (root.active) {
             root.authError = false;
             root.prompted = false;
-            root.externalFinger = false;
-            root.fingerSudoPid = 0;
-            root.fingerRequest = "";
+            root.clearExternalFinger();
             root.refreshLock();
         } else {
             root.passwordRequested = false;
@@ -297,10 +298,7 @@ Scope {
         root.askpassSocket = socket;
         root.askpassPrompt = prompt.trim();
         root.authError = false;
-        root.externalFinger = false;
-        root.fingerSudoPid = 0;
-        root.fingerRequest = "";
-        fingerTimeout.stop();
+        root.clearExternalFinger();
         input.text = "";
         askpassTimeout.restart();
         Qt.callLater(() => input.forceActiveFocus());
@@ -343,7 +341,7 @@ Scope {
     // fprintd emits these on the system bus while pam_fprintd waits for a finger.
     // The modal card draws its own fingerprint state, so it takes precedence.
     function observeFprint(line: string): void {
-        if (root.modal)
+        if (root.modal || root.sessionLocked)
             return;
         if (/VerifyFingerSelected|finger-needed': <true>/.test(line)) {
             root.externalFinger = true;
@@ -354,21 +352,38 @@ Scope {
             return;
         }
         if (/VerifyStatus \('(?:verify-match|verify-no-match|verify-disconnected|verify-unknown-error)'/.test(line)) {
-            root.externalFinger = false;
-            root.fingerSudoPid = 0;
-            root.fingerRequest = "";
-            fingerTimeout.stop();
+            root.clearExternalFinger();
         }
+    }
+
+    function clearExternalFinger(): void {
+        root.externalFinger = false;
+        root.fingerSudoPid = 0;
+        root.fingerRequest = "";
+        fingerTimeout.stop();
+    }
+
+    function applyLocked(locked: bool): void {
+        if (locked === root.sessionLocked)
+            return;
+        root.sessionLocked = locked;
+        // Unlocking must not leave a card that was shown while the locker was up.
+        root.clearExternalFinger();
+    }
+
+    // logind exposes the session lock as the LockedHint property; kscreenlocker
+    // sets it for both lock and unlock.
+    function observeLock(line: string): void {
+        const match = /'LockedHint': <(true|false)>/.exec(line);
+        if (match)
+            root.applyLocked(match[1] === "true");
     }
 
     // Cancel means "abort the sudo request": the command has not run yet, so
     // interrupting sudo is the same as Ctrl+C at its password prompt.
     function cancelExternalAuth(): void {
         const pid = root.fingerSudoPid;
-        root.externalFinger = false;
-        root.fingerSudoPid = 0;
-        root.fingerRequest = "";
-        fingerTimeout.stop();
+        root.clearExternalFinger();
         if (pid > 0) {
             sudoCancel.command = ["kill", "-INT", String(pid)];
             sudoCancel.running = true;
@@ -424,11 +439,7 @@ Scope {
     Timer {
         id: fingerTimeout
         interval: 30000
-        onTriggered: {
-            root.externalFinger = false;
-            root.fingerSudoPid = 0;
-            root.fingerRequest = "";
-        }
+        onTriggered: root.clearExternalFinger()
     }
 
     Process {
@@ -466,6 +477,38 @@ Scope {
         id: fprintRestart
         interval: 5000
         onTriggered: if (root.fingerWatchEnabled) fprintWatch.running = true
+    }
+
+    Process {
+        id: lockProbe
+
+        command: ["bash", "-c", "loginctl show-session \"$XDG_SESSION_ID\" -p LockedHint 2>/dev/null"]
+        running: true
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.applyLocked(/LockedHint=yes/.test(text || ""));
+            }
+        }
+    }
+
+    Process {
+        id: lockWatch
+
+        command: ["gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1"]
+        running: root.fingerWatchEnabled
+
+        stdout: SplitParser {
+            onRead: line => root.observeLock(line)
+        }
+
+        onExited: lockRestart.restart()
+    }
+
+    Timer {
+        id: lockRestart
+        interval: 5000
+        onTriggered: if (root.fingerWatchEnabled) lockWatch.running = true
     }
 
     // The newest sudo process of this user is the one PAM is asking about; `-ww`

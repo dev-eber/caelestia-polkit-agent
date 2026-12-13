@@ -5,6 +5,16 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] — 2026-12-13
+
+### Fixed
+
+- The fingerprint card no longer stays on screen after the lock screen. The plugin follows logind's
+  `LockedHint`: it hides the card and ignores fprintd while the session is locked, and clears any
+  card left behind when the session unlocks.
+
+[1.1.1]: https://github.com/dev-eber/caelestia-polkit-agent/releases/tag/v1.1.1
+
 ## [1.1.0] — 2026-12-13
 
 ### Added

@@ -113,6 +113,7 @@ plugin observes the fprintd verification on the system bus and shows the same pu
 polkit, without taking keyboard focus. It closes on a match, a mismatch or after 30 s; the password card
 appears when the PAM fingerprint step gives up. The card names the sudo command that is waiting and has a
 Cancel button; Cancel interrupts the pending sudo request before the command starts.
+The card is hidden while the session is locked, so unlocking never leaves it on screen.
 
 ## Localisation
 

@@ -101,6 +101,7 @@ SUDO_ASKPASS=~/.config/caelestia/plugins/polkit-agent/askpass.py sudo -A apt upg
 sudo 会先等待手指，之后才询问密码。插件监听系统总线上的 fprintd 校验，并显示与 polkit 相同的脉冲
 指纹卡片，但不会抢占键盘焦点。它在匹配、不匹配或 30 秒后关闭；PAM 指纹步骤放弃后会出现密码卡片。
 卡片会显示正在等待确认的 sudo 命令，并提供「取消」按钮；取消会在命令启动前中断待处理的 sudo 请求。
+会话锁定时卡片会隐藏，因此解锁后不会残留在屏幕上。
 
 ## 多语言
 

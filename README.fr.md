@@ -114,6 +114,8 @@ observe la vérification fprintd sur le bus système et affiche la même carte d
 polkit, sans prendre le focus clavier. Elle se ferme sur une correspondance, une non-correspondance ou
 après 30 s ; la carte du mot de passe apparaît quand l'étape PAM abandonne. La carte affiche la commande
 sudo en attente et propose Annuler : Annuler interrompt la demande sudo avant le lancement de la commande.
+La carte est masquée pendant le verrouillage de la session : elle ne reste pas à l'écran après le
+déverrouillage.
 
 ## Localisation
 
