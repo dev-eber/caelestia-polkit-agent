@@ -1,0 +1,4 @@
+# Scratch files used while working on the plugin.
+.tmp/
+__pycache__/
+*.pyc
