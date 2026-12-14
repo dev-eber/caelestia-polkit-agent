@@ -58,12 +58,13 @@ git clone https://github.com/dev-eber/caelestia-polkit-agent.git \
   ~/.config/caelestia/plugins/polkit-agent
 ```
 
-Отключите штатный агент. В Plasma 6 это пользовательский сервис, и после перелогина он снова
-запускается — поэтому его нужно замаскировать:
+Плагин сам забирает субъект polkit: при запуске он останавливает штатный агент Plasma и маскирует
+`plasma-polkit-agent.service`, чтобы после перелогина тот не вернулся. Если вы удалите плагин,
+верните штатный агент:
 
 ```bash
-systemctl --user stop plasma-polkit-agent.service
-systemctl --user mask plasma-polkit-agent.service
+systemctl --user unmask plasma-polkit-agent.service
+systemctl --user start plasma-polkit-agent.service
 ```
 
 Если субъектом polkit всё ещё владеет другой агент, плагин не сможет зарегистрироваться: вместо

@@ -48,8 +48,11 @@ Scope {
         return /^[（(][^（）()]*\d[^（）()]*[）)]$/.test((message ?? "").trim());
     }
 
-    readonly property var flow: agent.flow
-    readonly property bool active: agent.isActive
+    // Our PolkitAgent is created only after the stock Plasma agent has been
+    // stopped (see stockAgentOff); Quickshell registers an agent once, at creation.
+    readonly property var agent: agentLoader.item
+    readonly property var flow: root.agent ? root.agent.flow : null
+    readonly property bool active: root.agent ? root.agent.isActive : false
     readonly property bool pamWantsResponse: root.active && (root.flow?.isResponseRequired ?? false)
     readonly property string pamText: `${root.flow?.supplementaryMessage ?? ""} ${root.flow?.message ?? ""}`
     // The line under the title: the request text for a polkit action, the command
@@ -124,6 +127,7 @@ Scope {
     property bool prompted: false
     property bool probeLogged: false
     property bool warnedUnregistered: false
+    property bool agentReady: false
 
     function refreshLock(): void {
         faillockProbe.running = true;
@@ -183,10 +187,10 @@ Scope {
     }
 
     Connections {
-        target: agent
+        target: root.agent
 
         function onIsRegisteredChanged() {
-            if (agent.isRegistered)
+            if (root.agent?.isRegistered)
                 root.warnedUnregistered = false;
             else
                 root.warnUnregistered();
@@ -194,10 +198,10 @@ Scope {
     }
 
     Timer {
+        id: registerCheck
         interval: 2500
-        running: true
         onTriggered: {
-            if (!agent.isRegistered)
+            if (root.agent && !root.agent.isRegistered)
                 root.warnUnregistered();
         }
     }
@@ -665,8 +669,37 @@ Scope {
         NumberAnimation { target: shakeTranslate; property: "x"; to: 0; duration: 60 }
     }
 
-    PolkitAgent {
-        id: agent
+    Component {
+        id: polkitAgentComponent
+
+        PolkitAgent {}
+    }
+
+    Loader {
+        id: agentLoader
+
+        active: root.agentReady
+        sourceComponent: polkitAgentComponent
+        onLoaded: registerCheck.restart()
+    }
+
+    // The stock Plasma agent already owns the polkit subject, and polkitd refuses a
+    // second agent. Quickshell registers an agent once, at creation, so enabling the
+    // plugin stops (and masks for future logins) the stock service before our agent
+    // is created. Failure is harmless: the registration warning still explains it.
+    Process {
+        id: stockAgentOff
+
+        running: true
+        command: ["bash", "-c", "if systemctl --user list-unit-files plasma-polkit-agent.service 2>/dev/null | grep -q plasma-polkit-agent; then systemctl --user stop plasma-polkit-agent.service 2>/dev/null; systemctl --user mask plasma-polkit-agent.service 2>/dev/null; fi"]
+        onExited: root.agentReady = true
+    }
+
+    // Never let a stuck systemctl keep the agent from ever being created.
+    Timer {
+        interval: 5000
+        running: true
+        onTriggered: root.agentReady = true
     }
 
     // sudo -A helper endpoint. Every connection carries one prompt; askpass.py is the

@@ -19,6 +19,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The `sudo -A` prompt and the sudo/su fingerprint prompt use the polkit card: the same layout,
   “Use password” pill, focus handling, Cancel/Esc, and shake-on-failure when sudo re-prompts after a
   wrong password.
+- The plugin stops and masks the stock Plasma polkit agent (`plasma-polkit-agent.service`) itself
+  before registering, instead of asking the user to do it after the registration fails.
 
 ## [1.1.1] — 2026-12-13
 

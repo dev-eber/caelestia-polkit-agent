@@ -53,11 +53,12 @@ git clone https://github.com/dev-eber/caelestia-polkit-agent.git \
   ~/.config/caelestia/plugins/polkit-agent
 ```
 
-禁用自带代理。在 Plasma 6 中它是用户服务，重新登录会再次启动，因此需要屏蔽：
+插件会自行接管 polkit 主体：启动时停止自带的 Plasma 代理并屏蔽 `plasma-polkit-agent.service`，
+这样重新登录后它不会再启动。若之后移除插件，请恢复自带代理：
 
 ```bash
-systemctl --user stop plasma-polkit-agent.service
-systemctl --user mask plasma-polkit-agent.service
+systemctl --user unmask plasma-polkit-agent.service
+systemctl --user start plasma-polkit-agent.service
 ```
 
 如果 polkit 主体仍被其他代理占用，插件无法注册：它会弹出桌面通知说明原因，而不是静默失败。

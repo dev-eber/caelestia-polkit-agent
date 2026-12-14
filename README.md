@@ -59,12 +59,13 @@ git clone https://github.com/dev-eber/caelestia-polkit-agent.git \
   ~/.config/caelestia/plugins/polkit-agent
 ```
 
-Disable the stock agent. On Plasma 6 it is a user service, and a re-login starts it again unless
-it is masked:
+The plugin takes over the polkit subject itself: when it starts it stops the stock Plasma agent and
+masks `plasma-polkit-agent.service` so a re-login does not bring it back. If you remove the plugin
+later, restore the stock agent:
 
 ```bash
-systemctl --user stop plasma-polkit-agent.service
-systemctl --user mask plasma-polkit-agent.service
+systemctl --user unmask plasma-polkit-agent.service
+systemctl --user start plasma-polkit-agent.service
 ```
 
 If another agent still owns the polkit subject, the plugin cannot register: it shows a desktop
