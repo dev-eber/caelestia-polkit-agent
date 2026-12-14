@@ -18,7 +18,9 @@
 - **密码。** 全宽的“使用密码”按钮会变形为输入框；自动获得焦点，Enter 提交，输入框内的箭头同样可以提交。
 - **错误提示。** 密码错误时输入框抖动、清空并显示红色边框；PAM 的消息也会被翻译。
 - **账户锁定。** 当 `pam_faillock` 暂时锁定用户时，对话框显示“账户已锁定至 HH:MM — 请使用指纹登录”，
-  并隐藏密码输入：此时密码必然被拒绝，而指纹在 faillock 之前校验，仍然有效。
+  并在存在指纹方式时隐藏密码输入：此时密码必然被拒绝，而指纹在 faillock 之前校验，仍然有效。
+  若没有指纹方式（没有传感器、未录入指纹，或 `/etc/pam.d/polkit-1` 中没有 `pam_fprintd`），
+  输入框保持可用，因为这是唯一的登录方式。
 - **无传感器 / 无指纹。** 插件会检查 `fprintd-list`，若指纹不可用则直接显示密码输入框。
   **fprintd 为可选组件：** 未安装时对话框只要求输入密码。
 - **Sudo。** 同一张卡片通过 `askpass.py` 响应 `sudo -A` 的密码请求（见下文）。
@@ -32,7 +34,7 @@
 | <img src="docs/screenshots/zh/fingerprint.png" width="360"> | 等待指纹：标题、请求文本、“使用密码”、“取消” |
 | <img src="docs/screenshots/zh/password.png" width="360"> | 输入密码：带占位符的聚焦输入框 |
 | <img src="docs/screenshots/zh/error.png" width="360"> | 密码错误：红色边框并抖动 |
-| <img src="docs/screenshots/zh/locked.png" width="360"> | 账户已锁定：显示警告，隐藏密码输入 |
+| <img src="docs/screenshots/zh/locked.png" width="360"> | 账户已锁定：显示警告；仅在存在指纹方式时隐藏输入框 |
 
 ## 依赖
 
@@ -98,9 +100,11 @@ SUDO_ASKPASS=~/.config/caelestia/plugins/polkit-agent/askpass.py sudo -A apt upg
 显示一个请求；按 Esc 或「取消」会拒绝它（sudo 会像密码错误一样失败）。
 
 `sudo` 的指纹由 PAM 校验：如果 `/etc/pam.d/sudo` 使用 `pam_fprintd`（启用指纹的系统的默认配置），
-sudo 会先等待手指，之后才询问密码。插件监听系统总线上的 fprintd 校验，并显示与 polkit 相同的脉冲
-指纹卡片，但不会抢占键盘焦点。它在匹配、不匹配或 30 秒后关闭；PAM 指纹步骤放弃后会出现密码卡片。
-卡片会显示正在等待确认的 sudo 命令，并提供「取消」按钮；取消会在命令启动前中断待处理的 sudo 请求。
+sudo 会先等待手指，之后才询问密码。插件监听系统总线上的 fprintd 校验，并显示与 polkit 相同的卡片：
+脉冲指纹、“使用密码”按钮会变为输入框，取消按钮也在同一位置。卡片会显示正在等待确认的 sudo 命令，
+并保持相同的键盘焦点；密码错误时会在同一卡片中重新提示——输入框抖动并清空，与 polkit 拒绝密码时
+一致。取消（或 Esc）会在命令启动前中断待处理的 sudo 请求。指纹状态在匹配或 30 秒后关闭；当 PAM
+的指纹步骤放弃后由密码输入接管。
 会话锁定时卡片会隐藏，因此解锁后不会残留在屏幕上。
 
 ## 多语言

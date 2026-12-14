@@ -69,7 +69,9 @@ def ask_plugin(prompt: str) -> tuple[str, str]:
         return "unavailable", ""
 
     try:
-        request = json.dumps({"prompt": prompt}, ensure_ascii=False) + "\n"
+        # The parent is sudo: the card uses its pid to tell a retry (wrong password,
+        # same sudo process) from a fresh command invocation.
+        request = json.dumps({"prompt": prompt, "pid": os.getppid()}, ensure_ascii=False) + "\n"
         try:
             conn.sendall(request.encode("utf-8"))
         except OSError:

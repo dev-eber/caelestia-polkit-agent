@@ -22,9 +22,11 @@ Remplace l'agent standard `polkit-kde-authentication-agent-1`.
 - **Erreurs.** Un mot de passe incorrect fait trembler le champ, le vide et l'entoure de rouge. Les messages
   PAM sont également traduits.
 - **Compte verrouillé.** Si `pam_faillock` a verrouillé le compte, la boîte affiche
-  « Compte verrouillé jusqu'à HH:MM — utilisez votre empreinte » et masque la saisie du mot de passe :
-  celui-ci serait de toute façon refusé, tandis que l'empreinte est vérifiée avant faillock et fonctionne
-  toujours.
+  « Compte verrouillé jusqu'à HH:MM — utilisez votre empreinte » et masque la saisie du mot de passe tant
+  qu'une empreinte est possible : celui-ci serait de toute façon refusé, tandis que l'empreinte est
+  vérifiée avant faillock et fonctionne toujours. Sans empreinte possible (pas de capteur, pas
+  d'empreintes enregistrées, ou pas de `pam_fprintd` dans `/etc/pam.d/polkit-1`), le champ reste
+  disponible, car c'est la seule façon d'entrer.
 - **Pas de capteur / pas d'empreintes.** Le plugin interroge `fprintd-list` et affiche directement le champ
   de mot de passe lorsque l'empreinte est indisponible. **fprintd est facultatif :** sans lui, la boîte ne
   demande que le mot de passe.
@@ -39,7 +41,7 @@ Remplace l'agent standard `polkit-kde-authentication-agent-1`.
 | <img src="docs/screenshots/fr/fingerprint.png" width="360"> | Attente de l'empreinte : titre, texte de la requête, « Utiliser le mot de passe », « Annuler » |
 | <img src="docs/screenshots/fr/password.png" width="360"> | Saisie du mot de passe : champ focalisé avec un texte indicatif |
 | <img src="docs/screenshots/fr/error.png" width="360"> | Mot de passe incorrect : contour rouge et secousse |
-| <img src="docs/screenshots/fr/locked.png" width="360"> | Compte verrouillé : avertissement, saisie masquée |
+| <img src="docs/screenshots/fr/locked.png" width="360"> | Compte verrouillé : avertissement ; la saisie n'est masquée que si une empreinte est possible |
 
 ## Prérequis
 
@@ -110,10 +112,13 @@ fois ; Échap ou Annuler la rejette (sudo échoue comme après un mauvais mot de
 
 L'empreinte pour `sudo` est vérifiée par PAM : si `/etc/pam.d/sudo` utilise `pam_fprintd` (la configuration
 habituelle d'un système avec capteur), sudo attend un doigt avant de demander le mot de passe. Le plugin
-observe la vérification fprintd sur le bus système et affiche la même carte d'empreinte pulsante que
-polkit, sans prendre le focus clavier. Elle se ferme sur une correspondance, une non-correspondance ou
-après 30 s ; la carte du mot de passe apparaît quand l'étape PAM abandonne. La carte affiche la commande
-sudo en attente et propose Annuler : Annuler interrompt la demande sudo avant le lancement de la commande.
+observe la vérification fprintd sur le bus système et affiche la même carte que polkit : l'empreinte
+pulsante, le bouton « Utiliser le mot de passe » qui se transforme en champ, et Annuler au même endroit.
+La carte affiche la commande sudo en attente, prend le même focus clavier, et un mot de passe incorrect
+re-demande dans la même carte : le champ tremble et se vide comme pour un mot de passe polkit refusé.
+Annuler (ou Échap) interrompt la demande sudo avant le lancement de la commande. L'état d'empreinte se
+ferme sur une correspondance ou après 30 s ; la saisie du mot de passe prend le relais quand l'étape PAM
+abandonne.
 La carte est masquée pendant le verrouillage de la session : elle ne reste pas à l'écran après le
 déverrouillage.
 

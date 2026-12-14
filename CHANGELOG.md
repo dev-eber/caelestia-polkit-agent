@@ -5,6 +5,21 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The `pam_faillock` countdown is recognised in every system language, so a translated PAM no longer
+  repeats the lock line under the card and the lock clock uses its hint.
+- The first fingerprint probe of a session no longer leaves the optimistic “fingerprint available”
+  default when fprintd reports a claimed device or a permission error.
+
+### Changed
+
+- The `sudo -A` prompt and the sudo/su fingerprint prompt use the polkit card: the same layout,
+  “Use password” pill, focus handling, Cancel/Esc, and shake-on-failure when sudo re-prompts after a
+  wrong password.
+
 ## [1.1.1] — 2026-12-13
 
 ### Fixed

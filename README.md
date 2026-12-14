@@ -22,8 +22,10 @@ Replaces the stock `polkit-kde-authentication-agent-1`.
 - **Errors.** A wrong password shakes the field, clears it and outlines it in red. PAM messages are
   localised as well.
 - **Locked account.** When `pam_faillock` has locked the account, the dialog shows
-  “Account locked until HH:MM — use your fingerprint” and hides the password affordances: the password
-  would be rejected anyway, while the fingerprint is checked before faillock and still works.
+  “Account locked until HH:MM — use your fingerprint” and hides the password affordances while a
+  fingerprint path exists: the password would be rejected anyway, while the fingerprint is checked
+  before faillock and still works. Without a fingerprint path (no sensor, no enrolled prints, or no
+  `pam_fprintd` in `/etc/pam.d/polkit-1`) the field stays available, because it is the only way in.
 - **No sensor / no enrolled prints.** The plugin probes `fprintd-list` and opens the password field right
   away when fingerprint authentication is unavailable. **fprintd itself is optional:** without it the dialog
   asks for the password only.
@@ -38,7 +40,7 @@ Replaces the stock `polkit-kde-authentication-agent-1`.
 | <img src="docs/screenshots/en/fingerprint.png" width="360"> | Waiting for the fingerprint: title, request text, “Use password”, “Cancel” |
 | <img src="docs/screenshots/en/password.png" width="360"> | Password entry: focused field with a placeholder |
 | <img src="docs/screenshots/en/error.png" width="360"> | Wrong password: red outline and shake |
-| <img src="docs/screenshots/en/locked.png" width="360"> | Locked account: warning, password entry hidden |
+| <img src="docs/screenshots/en/locked.png" width="360"> | Locked account: warning; the field hides only when a fingerprint path exists |
 
 ## Requirements
 
@@ -109,10 +111,12 @@ it (sudo then fails as if the password had been wrong).
 
 Fingerprint authentication for `sudo` comes from PAM: when `/etc/pam.d/sudo` consults `pam_fprintd` (the
 default on a fingerprint-enabled system), sudo waits for a finger before it asks for the password. The
-plugin observes the fprintd verification on the system bus and shows the same pulsing fingerprint card as
-polkit, without taking keyboard focus. It closes on a match, a mismatch or after 30 s; the password card
-appears when the PAM fingerprint step gives up. The card names the sudo command that is waiting and has a
-Cancel button; Cancel interrupts the pending sudo request before the command starts.
+plugin observes the fprintd verification on the system bus and shows the same card as polkit: the
+pulsing fingerprint, the “Use password” pill that morphs into the field, and Cancel in the same place.
+The card names the sudo command that is waiting, takes the same keyboard focus, and a wrong password
+re-prompts in the same card — it shakes and clears the field just like a rejected polkit password.
+Cancel (or Esc) interrupts the pending sudo request before the command starts. The fingerprint state
+closes on a match or after 30 s; the password prompt takes over when the PAM fingerprint step gives up.
 The card is hidden while the session is locked, so unlocking never leaves it on screen.
 
 ## Localisation
