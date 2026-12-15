@@ -134,8 +134,8 @@ Adding a language is a single entry in `i18n.js` (keys: `fpPrompt`, `enterPasswo
 
 ## Limitations
 
-PAM is sequential: `pam_fprintd` holds the conversation, so a password typed before PAM asks for it is
-buffered and delivered when it does (after the fingerprint window). Interrupting the fingerprint wait from
+PAM is sequential: `pam_fprintd` holds the conversation, so a password typed before PAM asks for it stays
+in the field and is submitted when it does (after the fingerprint window). Interrupting the fingerprint wait from
 the button is impossible: the polkit helper runs as root inside a sandbox (`ProtectHome`, `PrivateTmp`,
 read-only `/var`), so neither a flag file nor a signal reaches it.
 

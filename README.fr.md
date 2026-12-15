@@ -138,7 +138,7 @@ Ajouter une langue se fait en une entrée dans `i18n.js` (clés : `fpPrompt`, `e
 ## Limites
 
 PAM est séquentiel : `pam_fprintd` garde la conversation, donc un mot de passe saisi avant que PAM ne le
-demande est mis en tampon et transmis au moment voulu (après la fenêtre d'empreinte). Interrompre l'attente
+demande reste dans le champ et est transmis au moment voulu (après la fenêtre d'empreinte). Interrompre l'attente
 de l'empreinte depuis le bouton est impossible : l'assistant polkit s'exécute en root dans un bac à sable
 (`ProtectHome`, `PrivateTmp`, `/var` en lecture seule), ni fichier d'état ni signal ne l'atteignent.
 
