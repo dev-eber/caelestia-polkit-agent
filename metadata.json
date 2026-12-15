@@ -1,7 +1,7 @@
 {
   "id": "polkit-agent",
   "name": "Polkit Agent",
-  "version": "1.1.1",
+  "version": "1.0.0",
   "type": "quickshell",
   "ui": "main.qml",
   "icon": "fingerprint",
